@@ -1,0 +1,4 @@
+.liquid-mascot { display:block; position:relative; flex:none; max-width:100%; overflow:visible; line-height:0; }
+.liquid-mascot canvas { display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; touch-action:none; }
+.liquid-mascot[aria-label] canvas { outline:none; }
+.liquid-mascot canvas:focus-visible { outline:2px solid #9876ed; outline-offset:3px; border-radius:12px; }

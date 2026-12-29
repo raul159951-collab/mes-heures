@@ -2,25 +2,28 @@
 <html lang="fr"><head><meta charset="utf-8"><title>Mes heures</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';base-uri 'none';form-action 'none'">
-<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mes heures">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#efefef">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Mes heures">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
-<link rel="stylesheet" href="style.css"></head><body>
-<img id="fond" src="img/atelier.webp" alt="">
+<link rel="stylesheet" href="mascotte/liquid.css"><link rel="stylesheet" href="style.css"></head><body class="charge">
 <main id="app" hidden>
   <div id="hero">
-    <button id="reglages" class="rond verre" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
-    <div id="titre"><p id="etat"></p><h1 id="compteur"></h1><p id="sous"></p></div>
+    <button id="reglages" class="rond" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+    <p id="nomapp">Mes heures</p>
+    <p id="etat"></p>
+    <div id="scene"><i></i><i></i><i></i><i></i><i></i><i></i><div id="mascotte"></div></div>
+    <h1 id="compteur"></h1><p id="sous"></p>
+    <button id="pointer" class="go"></button>
+    <p id="message" role="status"></p>
   </div>
-  <section class="verre panneau">
+  <section class="panneau">
     <div class="tete"><h2 id="nomsemaine"></h2><div class="fleches"><button id="savant" class="icone" aria-label="Semaine précédente"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="sapres" class="icone" aria-label="Semaine suivante"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
     <div id="jours"></div>
     <div class="tete"><h2 id="nomjour"></h2><button id="corriger" class="lien">Corriger</button></div>
     <div id="plages"></div>
-    <p id="message" role="status"></p>
-    <div class="pied"><div><span>Cette semaine</span><b id="tsemaine"></b></div><button id="pointer" class="go"></button></div>
+    <div class="pied"><span>Total</span><b id="tsemaine"></b></div>
   </section>
-  <section class="verre panneau">
+  <section class="panneau">
     <div class="tete"><h2 id="nommois"></h2><div class="fleches"><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
     <b id="tmois"></b>
     <div id="semaines"></div>
@@ -29,7 +32,7 @@
 <dialog id="dfait" aria-labelledby="titrefait">
   <svg class="sceau" viewBox="0 0 100 100" aria-hidden="true"><path id="sceau"/><path class="coche" d="m33 51 12 12 23-25"/></svg>
   <h3 id="titrefait"></h3><p id="heurefait"></p>
-  <dl class="verre"><div><dt>Aujourd’hui</dt><dd id="fjourn"></dd></div><div><dt>Cette semaine</dt><dd id="fsem"></dd></div></dl>
+  <dl><div><dt>Aujourd’hui</dt><dd id="fjourn"></dd></div><div><dt>Cette semaine</dt><dd id="fsem"></dd></div></dl>
   <button class="go" data-fermer>OK</button><button class="lien" id="annuler">Annuler ce pointage</button>
 </dialog>
 <dialog id="djour" aria-labelledby="titrejour"><form id="fjour">

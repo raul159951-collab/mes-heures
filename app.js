@@ -1,3 +1,4 @@
+import { Liquid } from './mascotte/liquid.js';
 import { lire, periodes, jour, heure, duree, instant, plus, lundi, total } from './logique.js';
 const $ = id => document.getElementById(id);
 const DEPOT = 'raul159951-collab/mes-heures-donnees', URL_ISSUES = `https://api.github.com/repos/${DEPOT}/issues`;
@@ -53,7 +54,7 @@ function afficher() {
   $('nomjour').textContent = choisi === auj ? 'Aujourd’hui' : lisible(nom(choisi, { weekday: 'long', day: 'numeric', month: 'long' }));
   const pl = de(choisi).map(p => el('span', { className: p.manque ? 'manque' : p.encours ? 'encours' : '', textContent: `${p.a ? heure(p.a.t) : 'Oubli'} – ${p.d ? heure(p.d.t) : p.encours ? 'en cours' : 'oubli'}` }));
   $('plages').replaceChildren(...(pl.length ? pl : [el('span', { className: 'rien', textContent: 'Aucune heure' })]));
-  $('tsemaine').textContent = duree(somme(semaine)); $('tsemaine').previousSibling.textContent = 'Total';
+  $('tsemaine').textContent = duree(somme(semaine));
 
   $('nommois').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('apres').disabled = mois >= auj.slice(0, 7);
   hm($('tmois'), total(l.filter(p => p.jour.startsWith(mois))));
@@ -63,6 +64,18 @@ function afficher() {
 const montrer = () => { const c = $('jours'), b = c.querySelector('[aria-pressed=true]'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; };
 function allerSemaine(x) { const auj = jour(Date.now()); semaine = x; choisi = x === lundi(auj) ? auj : x; afficher(); montrer(); }
 $('savant').onclick = () => allerSemaine(plus(semaine, -7)); $('sapres').onclick = () => allerSemaine(plus(semaine, 7)); $('corriger').onclick = () => ouvrir(choisi);
+
+// La mascotte (module de Raul, non modifié) : elle réagit aux pointages et au doigt
+const REACTIONS = ['hello', 'laugh', 'love', 'surprise', 'curious', 'shy', 'happy', 'thinking', 'impatient', 'sulk'];
+const mascotte = new Liquid('#mascotte', { size: Math.min(innerWidth * .46, 200), shadow: false, colors: {} });
+Object.assign(mascotte.canvas, { width: 1280, height: 720 }); mascotte.ctx.scale(2, 2); mascotte.ctx.imageSmoothingQuality = 'high';   // écran Retina
+Object.assign(mascotte.off, { width: 640, height: 360 }); mascotte.im = mascotte.g.createImageData(640, 360);
+mascotte.root.setAttribute('aria-label', 'Mascotte'); mascotte.play('loading'); mascotte.blend = 1;
+let retour, tour = 0;
+const repos = () => { const h = new Date().getHours(); return !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
+const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => mascotte.play(repos()), ms); };
+mascotte.canvas.addEventListener('pointerup', () => { if (mascotte.animation === 'hello') reagir(REACTIONS[tour++ % REACTIONS.length]); else reagir('happy', 2600); });
+new IntersectionObserver(([e]) => e.isIntersecting ? mascotte.resume() : mascotte.pause()).observe($('scene'));
 
 function ligne(p) {
   const champ = (n, x) => { const i = el('input', { type: 'time', value: x ? heure(x.t) : '' }); i.setAttribute('aria-label', n); return i; };
@@ -102,14 +115,14 @@ $('fjour').onsubmit = async e => {
 };
 $('pointer').onclick = async e => {
   const b = e.target, type = document.body.classList.contains('actif') ? 'd' : 'a';
-  b.disabled = true; $('message').textContent = '';
+  b.disabled = true; $('message').textContent = ''; reagir('loading', 0);
   try {
     const i = await creer(type, Date.now()); noter(i); dernierPointage = i.number; allerSemaine(lundi(jour(Date.now())));
     const l = periodes(pointages, Date.now()), auj = jour(Date.now());
     $('titrefait').textContent = type === 'a' ? 'Arrivée enregistrée' : 'Départ enregistré'; $('heurefait').textContent = heure(lire(i).t);
     $('fjourn').textContent = duree(total(l.filter(p => p.jour === auj))); $('fsem').textContent = duree(total(l.filter(p => lundi(p.jour) === semaine)));
-    $('annuler').textContent = 'Annuler ce pointage'; $('dfait').showModal();
-  } catch (x) { $('message').textContent = `${x.message}, heure non enregistrée`; }
+    $('annuler').textContent = 'Annuler ce pointage'; $('dfait').showModal(); reagir('success', 0); $('dfait').onclose = () => reagir(type === 'a' ? 'happy' : 'hello');
+  } catch (x) { reagir('error'); $('message').textContent = `${x.message}, heure non enregistrée`; }
   b.disabled = false;
 };
 $('annuler').onclick = async e => {
@@ -138,7 +151,9 @@ $('fcle').onsubmit = async e => {
 const copier = (b, f) => b.onclick = async () => { const n = b.textContent; try { await navigator.clipboard.writeText(f()); b.textContent = 'Copié'; } catch { b.textContent = 'Copie refusée'; } setTimeout(() => b.textContent = n, 1500); };
 copier($('curl'), () => URL_ISSUES); copier($('cauth'), () => `Bearer ${cle}`);
 
-$('app').hidden = false; afficher(); cle ? charger() : reglages();
-montrer();
+// Ouverture : cinq points pendant la lecture des heures, puis elle se reforme et l'écran apparaît
+$('app').hidden = false; afficher(); montrer();
+await Promise.all([Promise.race([charger(), new Promise(f => setTimeout(f, 6000))]), new Promise(f => setTimeout(f, 1500))]);
+document.body.classList.remove('charge'); reagir('happy', 2600); if (!cle) reglages();
 setInterval(afficher, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();
