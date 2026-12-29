@@ -51,7 +51,8 @@ svg:not(.leaflet-zoom-animated){width:24px;fill:none;stroke:currentColor;stroke-
 dialog:focus{outline:0}dialog{border:0;color:inherit;width:100%;max-width:480px;margin:auto auto 0;border-radius:24px 24px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto;background:#fff}
 dialog::backdrop{background:#0005}dialog[open]{animation:monte .38s cubic-bezier(.2,.9,.25,1)}@keyframes monte{from{transform:translateY(100%)}}
 #dfait{text-align:center;padding-top:32px}#dfait .go{width:100%;margin-bottom:8px}#dfait .lien{margin:0}#heurefait{font-size:4.75rem;line-height:1.1;font-weight:650;letter-spacing:-.055em}#bilan{white-space:pre-line;color:var(--gris);margin:8px 0 24px}
-#grandecarte{position:relative;height:min(52vh,440px);border-radius:12px;overflow:hidden;margin-top:8px;isolation:isolate}
+#grandecarte{position:relative;height:clamp(160px,92dvh - 368px,440px);border-radius:12px;overflow:hidden;margin-top:8px;isolation:isolate}
+@media(min-height:560px){#dlieu{overflow:clip}}#fadresse{margin-top:8px}#fadresse button{flex:none;padding:0 20px}#fadresse input{flex:1;min-width:0}
 #epingle{position:absolute;z-index:2;left:50%;top:50%;width:44px;translate:-50% -96%;pointer-events:none}
 .rayon{display:flex;justify-content:space-between;margin-top:16px;font-weight:600}input[type=range]{padding:0;background:none;min-height:44px;accent-color:var(--encre);-webkit-appearance:auto;appearance:auto}
 #confirmer{width:100%;margin-top:8px}.erreur:empty,#ecle:empty{display:none}

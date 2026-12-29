@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Oomi</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';img-src 'self' data: https://tile.openstreetmap.org;base-uri 'none';form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com https://nominatim.openstreetmap.org;style-src 'self' 'unsafe-inline';img-src 'self' data: https://tile.openstreetmap.org;base-uri 'none';form-action 'none'">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#efefef">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Oomi">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
@@ -27,6 +27,7 @@
 </main>
 <dialog tabindex="-1" id="dlieu" aria-labelledby="titrelieu">
   <div class="tete"><h3 id="titrelieu">Lieu de travail</h3><button class="lien" data-fermer>Fermer</button></div>
+  <form id="fadresse" class="rang"><input id="adresse" type="search" enterkeyhint="search" autocomplete="street-address" aria-label="Adresse" placeholder="Adresse du travail" required><button class="sec">Chercher</button></form>
   <div id="grandecarte"><div id="carte"></div><svg id="epingle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23s8-7.300 8-13.500a8 8 0 0 0-16 0C4 15.700 12 23 12 23z"/><circle cx="12" cy="9.500" r="3"/></svg><button id="moi">Ma position</button></div>
   <label class="rayon" for="rayon"><span>Rayon</span><output id="vrayon"></output></label><input id="rayon" type="range" min="100" max="500" step="25">
   <p id="elieu" role="alert" class="erreur"></p>
