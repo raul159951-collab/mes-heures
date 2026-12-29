@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Mes heures</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mes heures">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<main id="app" hidden>
+  <header><p id="etat"></p><button id="reglages" class="icone" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></header>
+  <h1 id="compteur"></h1>
+  <button id="pointer" class="go"></button>
+  <p id="message" role="status"></p>
+  <h2><span>Semaine</span><b id="tsemaine"></b></h2>
+  <div id="semaine"></div>
+  <h2><span class="mois"><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="nommois"></span><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span><b id="tmois"></b></h2>
+  <ul id="jours"></ul>
+</main>
+<dialog id="djour" aria-labelledby="titrejour"><form id="fjour">
+  <div class="tete"><h3 id="titrejour"></h3><b id="tjour"></b></div>
+  <div id="lignes"></div>
+  <button type="button" id="ajouter" class="lien">Ajouter une période</button>
+  <p id="ejour" class="erreur" role="alert"></p>
+  <div class="rang"><button type="button" class="sec" data-fermer>Annuler</button><button class="go">Enregistrer</button></div>
+</form></dialog>
+<dialog id="dreg" aria-labelledby="titrereg">
+  <div class="tete"><h3 id="titrereg">Installation</h3><button class="lien" data-fermer id="fermereg">Fermer</button></div>
+  <ol>
+    <li><a target="_blank" rel="noopener" href="https://github.com/new?name=mes-heures-donnees&visibility=private">Créer le dépôt privé</a></li>
+    <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Mes%20heures&expires_in=none&issues=write">Créer la clé</a><small>Only select repositories, mes-heures-donnees</small></li>
+    <li><form id="fcle"><label for="cle">Coller la clé</label><div class="rang"><input id="cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button class="go">Relier</button></div><p id="ecle" role="alert"></p></form></li>
+    <li>Raccourcis, Automatisation
+      <div class="copies"><button class="sec" id="curl">Copier l’URL</button><button class="sec" id="cauth">Copier Authorization</button></div>
+      <table><tr><th></th><th>Arriver</th><th>Partir</th></tr><tr><td>Méthode</td><td>POST</td><td>POST</td></tr><tr><td>En-tête</td><td colspan="2">Authorization</td></tr><tr><td>JSON title</td><td>arrivee</td><td>depart</td></tr></table>
+    </li>
+  </ol>
+</dialog>
+<script type="module" src="app.js"></script></body></html>
