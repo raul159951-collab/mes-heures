@@ -17,7 +17,7 @@ svg:not(.leaflet-zoom-animated){width:24px;fill:none;stroke:currentColor;stroke-
 #reglages{position:absolute;right:6px;top:calc(8px + env(safe-area-inset-top));z-index:2}
 #mascotte{height:216px;margin-top:24px;position:relative}
 #mascotte .liquid-mascot{position:absolute;left:50%;top:50%;translate:-50% -48%;max-width:none}#mascotte canvas{touch-action:pan-y;clip-path:inset(0 22%)}
-#compteur{text-align:center;font-size:4.75rem;line-height:1;font-weight:650;letter-spacing:-.055em;margin-top:8px}#compteur small{font-size:.45em;letter-spacing:0;margin:0 .1em 0 .14em;font-weight:600}
+#compteur{text-align:center;font-size:4.75rem;line-height:1;font-weight:650;letter-spacing:-.055em;margin-top:8px}#compteur small{font-size:.45em;letter-spacing:0;margin:0 .1em 0 .14em;font-weight:600}#compteur .sec60{margin:0 0 0 .3em;color:var(--gris)}
 #sous{text-align:center;color:var(--gris);white-space:pre-line;margin-top:8px}
 #pointer{width:100%;margin-top:24px}
 #message{color:var(--oubli);text-align:center;margin-top:8px}#message:empty{display:none}

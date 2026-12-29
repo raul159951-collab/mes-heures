@@ -33,13 +33,19 @@ const el = (tag, props = {}, ...enfants) => { const e = Object.assign(document.c
 const nom = (j, o) => new Date(`${j}T12:00:00`).toLocaleDateString('fr-FR', o);
 const lisible = d => d.replace(/^\S/, c => c.toUpperCase());
 let choisi = jour(Date.now()), dernierPointage = null;
-const hm = (e, ms) => { const [h, , m] = duree(ms).split(' '); e.replaceChildren(h, el('small', { textContent: 'h' }), m); };
+let affiche = '', minute = 0;
+function compter() {   // grand compteur, à la seconde ; le reste de l'écran suit à chaque minute
+  const t = Date.now(), auj = jour(t), l = periodes(pointages, t), d = l.at(-1), ms = d?.encours && d.jour !== auj ? d.duree : total(l.filter(p => p.jour === auj));
+  const [h, , m] = duree(ms).split(' '), s = String(Math.floor(ms / 1000) % 60).padStart(2, '0');
+  if (affiche !== (affiche = h + m + s)) $('compteur').replaceChildren(h, el('small', { textContent: 'h' }), m, el('small', { className: 'sec60', textContent: s }));
+  if (minute !== (minute = Math.floor(ms / 6e4) + auj)) afficher();
+}
 
 function afficher() {
   const t = Date.now(), auj = jour(t), l = periodes(pointages, t), de = j => l.filter(p => p.jour === j), dernier = l.at(-1), actif = !!dernier?.encours;
   const somme = x => total(l.filter(p => lundi(p.jour) === x));
   document.body.classList.toggle('actif', actif);
-  hm($('compteur'), actif && dernier.jour !== auj ? dernier.duree : total(de(auj)));
+  compter();
   $('pointer').textContent = actif ? 'Partir' : 'Arriver';
   const etat = actif ? `Au travail depuis ${heure(dernier.a.t)}` : dernier?.d && jour(dernier.d.t) === auj ? `Parti à ${heure(dernier.d.t)}` : lisible(nom(auj, { weekday: 'long', day: 'numeric', month: 'long' }));
   $('sous').textContent = `${etat}\n${duree(somme(lundi(auj)))} cette semaine`;
@@ -183,5 +189,5 @@ copier($('curl'), () => URL_ISSUES); copier($('cauth'), () => `Bearer ${cle}`);
 $('app').hidden = false; afficher(); montrerLieu();
 await Promise.all([Promise.race([charger(), new Promise(f => setTimeout(f, 6000))]), new Promise(f => setTimeout(f, 1500))]);
 document.body.classList.remove('charge'); reagir('happy', 2600); suivre(); if (!cle) reglages();
-setInterval(afficher, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) { charger(); suivre(); } });
+setInterval(compter, 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) { charger(); suivre(); } });
 navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();
