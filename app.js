@@ -79,35 +79,40 @@ Object.assign(mascotte.canvas, { width: 1280, height: 720 }); mascotte.ctx.scale
 Object.assign(mascotte.off, { width: 640, height: 360 }); mascotte.im = mascotte.g.createImageData(640, 360);
 mascotte.root.setAttribute('aria-label', 'Mascotte'); mascotte.play('loading'); mascotte.blend = 1;
 let retour, tour = 0;
-const calme = () => { const h = new Date().getHours(); return !question && !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
-const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => mascotte.play(calme()), ms); };
+const calme = () => { const h = new Date().getHours(); return !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
+const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => question ? parler() : mascotte.play(calme()), ms); };
 mascotte.canvas.addEventListener('pointerup', () => { if (mascotte.animation === 'hello') reagir(REACTIONS[tour++ % REACTIONS.length]); else reagir('happy', 2600); });
 new IntersectionObserver(([e]) => e.isIntersecting ? mascotte.resume() : mascotte.pause()).observe($('mascotte'));
 
-// Elle demande ce qui manque, un jour à la fois
-let question = null;
+// Elle demande ce qui manque, un jour à la fois, dans sa propre bulle
+let question = null, dite = '', repond = false;
 const jourLong = j => nom(j, { weekday: 'long', day: 'numeric', month: 'long' });
-function demander() {
-  const q = aJour && cle ? questions(pointages, Date.now()) : [], vides = q.filter(x => x.type === 'jour'), nouvelle = q[0]?.j !== question?.j;
-  question = q[0] ?? null; $('bulle').hidden = !question; if (!question) return;
-  const jour1 = question.type === 'jour';
-  const seul = duJour(question.j).find(p => p.manque), quand = jourLong(question.j);
-  $('demande').textContent = jour1 ? `Tu as travaillé ${quand} ?` : seul.a ? `Arrivé à ${heure(seul.a.t)} ${quand}, tu es parti à quelle heure ?` : `Parti à ${heure(seul.d.t)} ${quand}, tu étais arrivé à quelle heure ?`;
-  $('non').textContent = jour1 ? 'Non' : 'Pas travaillé'; $('oui').textContent = jour1 ? 'Oui' : 'Mettre l’heure';
-  $('aucun').hidden = !jour1 || vides.length < 2; $('aucun').textContent = `Non, aucun des ${vides.length} jours`;
-  if (nouvelle && !document.body.classList.contains('charge')) reagir('curious');
-}
-// « pas travaillé » efface le pointage resté seul et garde les vraies heures ; s'il n'y en a pas, le jour est noté en repos
 const duJour = j => periodes(pointages, Date.now()).filter(p => p.jour === j);
+const vides = () => questions(pointages, Date.now()).filter(x => x.type === 'jour').map(x => x.j);
+const parler = () => { clearTimeout(retour); mascotte.speak(question.texte, { charsPerSecond: 40, actions: question.actions }); };
+function demander() {
+  const q = aJour && cle ? questions(pointages, Date.now())[0] : null; question = null;
+  if (q) {
+    const quand = jourLong(q.j).replace(/ (?=\S+$)/, '\u00a0'), seul = duJour(q.j).find(p => p.manque), n = vides().length;
+    question = { j: q.j, ...(q.type === 'jour'
+      ? { texte: `Tu as travaillé ${quand}\u00a0?`, actions: [{ id: 'non', label: 'Non' }, { id: 'oui', label: 'Oui' }, ...(n > 1 ? [{ id: 'aucun', label: `Non, aucun des ${n} jours` }] : [])] }
+      : { texte: seul.a ? `Arrivé à ${heure(seul.a.t)} ${quand}, tu es parti à quelle heure ?` : `Parti à ${heure(seul.d.t)} ${quand}, tu étais arrivé à quelle heure ?`, actions: [{ id: 'non', label: 'Pas travaillé' }, { id: 'oui', label: 'Mettre l’heure' }] }) };
+  }
+  const x = JSON.stringify(question); if (x === dite || document.body.classList.contains('charge')) return;
+  dite = x; if (question) parler(); else if (mascotte.isSpeaking) reagir('happy', 2600);
+}
+// la bulle prend sa place : le reste de l'écran descend
+const bulle = document.querySelector('.liquid-speech-bubble');
+new ResizeObserver(() => { const h = bulle.offsetHeight; $('mascotte').style.setProperty('--parle', h ? '64px' : '0px'); $('mascotte').style.height = h ? `${64 + 108 - 181 + 215 + h + 24}px` : ''; }).observe(bulle);
+// « pas travaillé » efface le pointage resté seul et garde les vraies heures ; s'il n'y en a pas, le jour est noté en repos
 const reposer = async js => {
-  const b = [$('non'), $('oui'), $('aucun'), $('chome')]; b.forEach(x => x.disabled = true); $('message').textContent = '';
-  try { for (const j of js) { const ps = duJour(j), seuls = ps.filter(p => p.manque); if (seuls.length === ps.length) noter(await creer('r', instant(j, '12:00'))); for (const id of seuls.flatMap(p => p.ids)) noter(await modifier(id, { state: 'closed' })); } reagir('happy', 2600); } catch (x) { reagir('error'); $('message').textContent = x.message; }
-  b.forEach(x => x.disabled = false); afficher();
+  if (repond) return; repond = true; $('chome').disabled = true; $('message').textContent = '';
+  try { for (const j of js) { const ps = duJour(j), seuls = ps.filter(p => p.manque); if (seuls.length === ps.length) noter(await creer('r', instant(j, '12:00'))); for (const id of seuls.flatMap(p => p.ids)) noter(await modifier(id, { state: 'closed' })); } }
+  catch (x) { reagir('error'); $('message').textContent = x.message; }
+  repond = false; $('chome').disabled = false; afficher();
 };
 $('chome').onclick = () => reposer([choisi]);
-$('non').onclick = () => reposer([question.j]);
-$('aucun').onclick = () => reposer(questions(pointages, Date.now()).filter(x => x.type === 'jour').map(x => x.j));
-$('oui').onclick = () => ouvrir(question.j, true);
+$('mascotte').addEventListener('liquid:action', ({ detail: { id } }) => { if (question) id === 'oui' ? ouvrir(question.j, true) : reposer(id === 'aucun' ? vides() : [question.j]); });
 
 // Rapport du mois affiché
 const logo = fetch('oomi.svg').then(r => r.text()).then(t => t.match(/ d="([^"]+)"/)[1]);
@@ -237,6 +242,6 @@ copier($('curl'), () => URL_ISSUES); copier($('cauth'), () => `Bearer ${cle}`);
 // Ouverture : cinq points pendant la lecture des heures, puis elle se reforme et l'écran apparaît
 $('app').hidden = false; afficher(); montrerLieu();
 await Promise.all([Promise.race([charger(), new Promise(f => setTimeout(f, 6000))]), new Promise(f => setTimeout(f, 1500))]);
-document.body.classList.remove('charge'); reagir('happy', 2600); suivre(); if (!cle) reglages();
+document.body.classList.remove('charge'); reagir('happy', 2600); dite = JSON.stringify(question); suivre(); if (!cle) reglages();
 setInterval(compter, 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) { charger(); suivre(); } });
 navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();

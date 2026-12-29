@@ -17,7 +17,8 @@ export const ANIMATIONS = Object.freeze([
  ['laugh','Rire','Elle tremble doucement de rire.',0],
  ['listen','Écoute','Elle reste attentive et regarde vers toi.',0],
  ['appear','Apparition','Des gouttes convergent et reforment son corps.',0],
- ['disappear','Disparition','Elle se sépare et s’évanouit.',0]
+ ['disappear','Disparition','Elle se sépare et s’évanouit.',0],
+ ['speak','Parler','Oomi se contracte, s’étire et ouvre une bulle sous elle.',0]
 ].map(([id,label,description,duration])=>Object.freeze({id,label,description,duration})));
 export const clamp=x=>Math.max(0,Math.min(1,x));
 export const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
@@ -51,4 +52,22 @@ export function pose(mode,t,d,interaction={},blend=0){
  face*=Math.pow(1-blend,3);
  }
  return {balls:a,expression,face,rt,gt,gx,gy,tilt};
+}
+
+/** Conversation choreography approved in the interactive preview. */
+export function speechMorph(phase,t,talking=false){
+ const p=clamp(phase), anticipation=Math.sin(Math.PI*clamp(p/.23));
+ const stretch=Math.sin(Math.PI*clamp((p-.18)/.42));
+ const settled=smooth((p-.52)/.48), lift=smooth((p-.16)/.65);
+ // The baseline idle shape remains spherical when p=0.
+ const sx=1+.22*anticipation-.26*stretch+.17*settled+.018*Math.sin(t*2.7)*smooth(p/.2);
+ const sy=1/sx;
+ const extrusion=Math.sin(Math.PI*clamp((p-.28)/.52));
+ const detach=smooth((p-.31)/.36);
+ return {sx,sy,anticipation,stretch,settled,lift,
+  y:-40*lift+7*anticipation-7*stretch,
+  beadY:32*sy+detach*27,beadRadius:8*extrusion,
+  beadSX:1-.22*stretch,beadSY:1+.32*stretch,
+  talkingPulse:talking?Math.sin(t*6)*.8*smooth(p/.2):0,
+  bubble:smooth((p-.59)/.41)};
 }

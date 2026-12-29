@@ -16,15 +16,17 @@ svg:not(.leaflet-zoom-animated){width:24px;fill:none;stroke:currentColor;stroke-
 /* accueil */
 #logo{position:absolute;left:16px;top:calc(16px + env(safe-area-inset-top));z-index:2}
 #reglages{position:absolute;right:6px;top:calc(8px + env(safe-area-inset-top));z-index:2}
-#mascotte{height:216px;margin-top:40px;position:relative}
-#mascotte .liquid-mascot{position:absolute;left:50%;top:50%;translate:-50% -48%;max-width:none}#mascotte canvas{touch-action:pan-y;clip-path:inset(0 22%)}
+#mascotte{height:216px;margin-top:40px;position:relative;transition:height .6s cubic-bezier(.3,1,.4,1)}#mascotte .liquid-mascot{transition:top .6s cubic-bezier(.3,1,.4,1),scale .7s cubic-bezier(.3,1.1,.4,1)}
+#mascotte .liquid-mascot{position:absolute;left:50%;top:calc(108px + var(--parle,0px));translate:-50% -181px;max-width:none}#mascotte canvas{touch-action:pan-y;clip-path:inset(0 22%)}
 #compteur{text-align:center;font-size:4.75rem;line-height:1;font-weight:650;letter-spacing:-.055em;margin-top:8px}#compteur small{font-size:.45em;letter-spacing:0;margin:0 .1em 0 .14em;font-weight:600}#compteur .sec60{margin:0 0 0 .3em;color:var(--gris)}
 #sous{text-align:center;color:var(--gris);white-space:pre-line;margin-top:8px}
 #pointer{width:100%;margin-top:24px}
 #message{color:var(--oubli);text-align:center;margin-top:8px}#message:empty{display:none}
 
-#bulle{position:relative;background:#fff;border-radius:24px;padding:16px;margin:0 0 24px;text-align:center;animation:parle .35s cubic-bezier(.3,1.3,.5,1);transform-origin:50% -16px}#bulle::before{content:'';position:absolute;left:50%;top:-8px;width:24px;height:24px;margin-left:-12px;background:#fff;border-radius:4px;transform:rotate(45deg)}@keyframes parle{from{transform:scale(.8);opacity:0}}
-#demande{position:relative;font-size:1.25rem;line-height:1.3;font-weight:600;letter-spacing:-.015em;text-wrap:balance}#bulle .rang>*{flex:1;min-height:48px}#aucun{margin:8px 0 -8px}
+.liquid-speech-bubble{width:min(343px,100vw - 32px)!important;max-width:none!important;background:#fff!important;border:0!important;border-radius:24px!important;padding:16px!important;box-shadow:none!important;color:var(--encre)!important}
+.liquid-speech-content{font:600 1.25rem/1.3 -apple-system,system-ui,sans-serif!important;letter-spacing:-.015em;text-align:center!important;overflow:visible!important}
+.liquid-speech-actions{display:flex;flex-wrap:wrap;gap:8px!important;margin-top:16px!important}.liquid-speech-actions[hidden]{display:none!important}
+.liquid-speech-action{flex:1 1 40%;min-height:48px!important;border:0!important;border-radius:24px!important;font:600 1rem/1.2 -apple-system,system-ui,sans-serif!important;padding:0 8px!important;background:var(--creux)!important;color:var(--encre)!important}.liquid-speech-action:nth-child(2){background:var(--encre)!important;color:#fff!important}.liquid-speech-action:nth-child(3){background:none!important;color:var(--gris)!important;font-weight:400!important;min-height:44px!important}
 
 /* carte */
 #lieu{position:relative;height:200px;margin-top:16px;border-radius:24px;overflow:hidden;background:#1a1a1a;isolation:isolate}#minicarte,#carte{position:absolute;inset:0;z-index:0}
@@ -63,5 +65,5 @@ ol a{color:inherit;font-weight:600;display:inline-block;padding:12px 0;margin:-1
 
 /* ouverture : la mascotte seule, au milieu */
 #app>*{transition:opacity .45s,translate .7s cubic-bezier(.2,.9,.3,1)}
-.charge{overflow:hidden}.charge #app>:not(#mascotte,#logo){opacity:0;translate:0 24px}.charge #mascotte{translate:0 calc(50vh - 148px)}#mascotte .liquid-mascot{transition:scale .7s cubic-bezier(.3,1.1,.4,1)}.charge .liquid-mascot{scale:.6}
+.charge{overflow:hidden}.charge #app>:not(#mascotte,#logo){opacity:0;translate:0 24px}.charge #mascotte{translate:0 calc(50vh - 148px)}.charge .liquid-mascot{scale:.6}
 @media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
