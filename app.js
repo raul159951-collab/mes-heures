@@ -1,5 +1,5 @@
 import { Liquid } from './mascotte/liquid.js';
-import { lire, periodes, jour, heure, duree, instant, plus, lundi, total } from './logique.js';
+import { lire, periodes, jour, heure, duree, instant, plus, lundi, total, distance } from './logique.js';
 const $ = id => document.getElementById(id);
 const DEPOT = 'raul159951-collab/mes-heures-donnees', URL_ISSUES = `https://api.github.com/repos/${DEPOT}/issues`;
 const lu = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -32,42 +32,39 @@ async function charger() {
 const el = (tag, props = {}, ...enfants) => { const e = Object.assign(document.createElement(tag), props); e.append(...enfants); return e; };
 const nom = (j, o) => new Date(`${j}T12:00:00`).toLocaleDateString('fr-FR', o);
 const lisible = d => d.replace(/^\S/, c => c.toUpperCase());
-let semaine = lundi(jour(Date.now())), choisi = jour(Date.now()), dernierPointage = null;
-const titreSemaine = l => { const f = plus(l, 6), memeMois = l.slice(0, 7) === f.slice(0, 7); return `${nom(l, memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} au ${nom(f, { day: 'numeric', month: 'long' })}`; };
+let choisi = jour(Date.now()), dernierPointage = null;
 const hm = (e, ms) => { const [h, , m] = duree(ms).split(' '); e.replaceChildren(h, el('small', { textContent: 'h' }), m); };
 
 function afficher() {
   const t = Date.now(), auj = jour(t), l = periodes(pointages, t), de = j => l.filter(p => p.jour === j), dernier = l.at(-1), actif = !!dernier?.encours;
   const somme = x => total(l.filter(p => lundi(p.jour) === x));
   document.body.classList.toggle('actif', actif);
-  $('etat').textContent = actif ? 'Au travail' : lisible(nom(auj, { weekday: 'long', day: 'numeric', month: 'long' }));
   hm($('compteur'), actif && dernier.jour !== auj ? dernier.duree : total(de(auj)));
-  $('sous').textContent = actif ? `depuis ${heure(dernier.a.t)}` : dernier?.d && jour(dernier.d.t) === auj ? `Parti à ${heure(dernier.d.t)}` : '';
   $('pointer').textContent = actif ? 'Partir' : 'Arriver';
-
-  $('nomsemaine').textContent = semaine === lundi(auj) ? 'Cette semaine' : titreSemaine(semaine); $('sapres').disabled = semaine >= lundi(auj);
-  $('jours').replaceChildren(...[...Array(7)].map((_, i) => plus(semaine, i)).map(j => {
-    const ps = de(j), d = total(ps), manque = ps.some(p => p.manque);
-    const b = el('button', { className: 'tuile' + (d || manque ? ' plein' : ''), disabled: j > auj, onclick: () => { choisi = j; afficher(); } }, el('b', { textContent: +j.slice(8) }), el('span', { textContent: lisible(nom(j, { weekday: 'short' }).replace('.', '')) }), el('em', { className: manque ? 'manque' : '', textContent: manque ? 'Oubli' : d ? duree(d).replace(' h ', ':') : '' }));
-    b.setAttribute('aria-pressed', j === choisi); b.setAttribute('aria-label', `${nom(j, { weekday: 'long', day: 'numeric', month: 'long' })}, ${duree(d)}${manque ? ', oubli' : ''}`); return b;
-  }));
-  $('nomjour').textContent = choisi === auj ? 'Aujourd’hui' : lisible(nom(choisi, { weekday: 'long', day: 'numeric', month: 'long' }));
-  const pl = de(choisi).map(p => el('span', { className: p.manque ? 'manque' : p.encours ? 'encours' : '', textContent: `${p.a ? heure(p.a.t) : 'Oubli'} – ${p.d ? heure(p.d.t) : p.encours ? 'en cours' : 'oubli'}` }));
-  $('plages').replaceChildren(...(pl.length ? pl : [el('span', { className: 'rien', textContent: 'Aucune heure' })]));
-  $('tsemaine').textContent = duree(somme(semaine));
+  const etat = actif ? `Au travail depuis ${heure(dernier.a.t)}` : dernier?.d && jour(dernier.d.t) === auj ? `Parti à ${heure(dernier.d.t)}` : lisible(nom(auj, { weekday: 'long', day: 'numeric', month: 'long' }));
+  $('sous').textContent = `${etat}\n${duree(somme(lundi(auj)))} cette semaine`;
 
   $('nommois').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('apres').disabled = mois >= auj.slice(0, 7);
-  hm($('tmois'), total(l.filter(p => p.jour.startsWith(mois))));
-  const lundis = []; for (let x = lundi(mois + '-01'); x.slice(0, 7) <= mois && x <= auj; x = plus(x, 7)) lundis.unshift(x);
-  $('semaines').replaceChildren(...lundis.map(x => el('button', { onclick: () => { allerSemaine(x); scrollTo({ top: 0, behavior: 'smooth' }); } }, el('span', { textContent: titreSemaine(x) }), l.some(p => p.manque && lundi(p.jour) === x) ? el('i', { textContent: 'Oubli' }) : '', el('b', { textContent: somme(x) ? duree(somme(x)) : '' }))));
+  $('tmois').textContent = duree(total(l.filter(p => p.jour.startsWith(mois))));
+  const cases = ['L', 'M', 'M', 'J', 'V', 'S', 'D', 'Total'].map(x => el('span', { className: 'nomj', textContent: x }));
+  for (let x = lundi(mois + '-01'); x.slice(0, 7) <= mois; x = plus(x, 7)) {
+    for (let i = 0; i < 7; i++) {
+      const j = plus(x, i), ps = de(j), d = total(ps), manque = ps.some(p => p.manque);
+      const b = el('button', { className: (d || manque || ps.length ? 'plein' : '') + (j.startsWith(mois) ? '' : ' autre'), disabled: j > auj, onclick: () => { choisi = j; afficher(); } }, el('b', { textContent: +j.slice(8) }), el('small', { className: manque ? 'manque' : '', textContent: manque ? 'oubli' : d ? duree(d).replace(' h ', ':') : '' }));
+      b.dataset.j = j; b.setAttribute('aria-pressed', j === choisi); b.setAttribute('aria-label', `${nom(j, { weekday: 'long', day: 'numeric', month: 'long' })}, ${duree(d)}${manque ? ', oubli' : ''}`); cases.push(b);
+    }
+    cases.push(el('span', { className: 'somme', textContent: somme(x) ? duree(somme(x)).replace(' h ', ':') : '' }));
+  }
+  const foyer = document.activeElement?.dataset?.j; $('grille').replaceChildren(...cases); if (foyer) $('grille').querySelector(`[data-j="${foyer}"]`)?.focus({ preventScroll: true });
+
+  $('nomjour').textContent = lisible(nom(choisi, { weekday: 'long', day: 'numeric', month: 'long' })); $('tojour').textContent = de(choisi).length ? duree(total(de(choisi))) : '';
+  $('plages').replaceChildren(...(de(choisi).length ? de(choisi).map(p => el('p', { className: p.manque ? 'manque' : '' }, el('span', { textContent: p.encours ? `Depuis ${heure(p.a.t)}` : p.manque ? (p.a ? `Arrivé à ${heure(p.a.t)}, départ oublié` : `Parti à ${heure(p.d.t)}, arrivée oubliée`) : `${heure(p.a.t)} à ${heure(p.d.t)}` }), el('span', { textContent: p.manque ? '' : duree(p.duree) }))) : [el('p', { textContent: 'Aucune heure' })]));
 }
-const montrer = () => { const c = $('jours'), b = c.querySelector('[aria-pressed=true]'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; };
-function allerSemaine(x) { const auj = jour(Date.now()); semaine = x; choisi = x === lundi(auj) ? auj : x; afficher(); montrer(); }
-$('savant').onclick = () => allerSemaine(plus(semaine, -7)); $('sapres').onclick = () => allerSemaine(plus(semaine, 7)); $('corriger').onclick = () => ouvrir(choisi);
+$('corriger').onclick = () => ouvrir(choisi);
 
 // La mascotte (module de Raul, non modifié) : elle réagit aux pointages et au doigt
 const REACTIONS = ['hello', 'laugh', 'love', 'surprise', 'curious', 'shy', 'happy', 'thinking', 'impatient', 'sulk'];
-const mascotte = new Liquid('#mascotte', { size: Math.min(innerWidth * .46, 200), shadow: false, colors: {} });
+const mascotte = new Liquid('#mascotte', { size: 168, shadow: false, colors: {} });
 Object.assign(mascotte.canvas, { width: 1280, height: 720 }); mascotte.ctx.scale(2, 2); mascotte.ctx.imageSmoothingQuality = 'high';   // écran Retina
 Object.assign(mascotte.off, { width: 640, height: 360 }); mascotte.im = mascotte.g.createImageData(640, 360);
 mascotte.root.setAttribute('aria-label', 'Mascotte'); mascotte.play('loading'); mascotte.blend = 1;
@@ -75,7 +72,39 @@ let retour, tour = 0;
 const repos = () => { const h = new Date().getHours(); return !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
 const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => mascotte.play(repos()), ms); };
 mascotte.canvas.addEventListener('pointerup', () => { if (mascotte.animation === 'hello') reagir(REACTIONS[tour++ % REACTIONS.length]); else reagir('happy', 2600); });
-new IntersectionObserver(([e]) => e.isIntersecting ? mascotte.resume() : mascotte.pause()).observe($('scene'));
+new IntersectionObserver(([e]) => e.isIntersecting ? mascotte.resume() : mascotte.pause()).observe($('mascotte'));
+
+// Lieu de travail : gardé seulement sur ce téléphone. Le déclenchement écran éteint reste dans Raccourcis.
+const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', CERCLE = { color: '#fff', weight: 2, fillColor: '#fff', fillOpacity: .14, interactive: false };
+const metres = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`;
+let lieu = lu('heures-lieu', null), mini, grande, cercle, ici = null;
+const fond = (id, o) => { const c = L.map(id, { zoomControl: false, ...o }); c.attributionControl.setPrefix(false); L.tileLayer(TUILES, { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(c); return c; };
+function montrerLieu() {
+  $('placer').textContent = lieu ? 'Modifier' : 'Placer mon travail'; $('rrayon').textContent = lieu ? metres(lieu.rayon) : '';
+  mini ??= fond('minicarte', { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, tapHold: false });
+  mini.eachLayer(x => { if (!(x instanceof L.TileLayer)) x.remove(); });
+  if (lieu) {
+    const c = L.circle(lieu.pos, { ...CERCLE, radius: lieu.rayon }).addTo(mini.setView(lieu.pos, 15, { animate: false })); mini.fitBounds(c.getBounds(), { padding: [16, 16], animate: false });
+    L.marker(lieu.pos, { interactive: false, icon: L.divIcon({ className: 'epingle', iconSize: [30, 30], iconAnchor: [15, 29], html: $('epingle').innerHTML.replace(/^/, '<svg viewBox="0 0 24 24">') + '</svg>' }) }).addTo(mini);
+    if (ici) L.circleMarker(ici, { radius: 6, color: '#fff', weight: 3, fillColor: '#4d8dff', fillOpacity: 1, interactive: false }).addTo(mini);
+  } else mini.setView([50.64, 4.67], 7, { animate: false });
+  const d = lieu && ici ? distance(ici, lieu.pos) : null;
+  $('zone').hidden = d === null; $('zone').classList.toggle('dedans', d !== null && d <= lieu?.rayon); $('zone').textContent = d === null ? '' : d <= lieu.rayon ? 'Dans la zone' : `À ${metres(d)}`;
+}
+const situer = () => new Promise((ok, non) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { ici = [p.coords.latitude, p.coords.longitude]; localStorage.setItem('heures-geo', '1'); ok(ici); }, e => non(Error(e.code === 1 ? 'Position refusée dans les réglages de l’iPhone' : 'Position introuvable')), { enableHighAccuracy: true, timeout: 12e3, maximumAge: 6e4 }) : non(Error('Position indisponible')));
+const suivre = () => { if (lieu && localStorage.getItem('heures-geo')) situer().then(montrerLieu, () => {}); };
+const rayonner = () => { cercle.setLatLng(grande.getCenter()).setRadius(+$('rayon').value); $('vrayon').textContent = metres(+$('rayon').value); };
+function choisirLieu() {
+  $('elieu').textContent = ''; $('rayon').value = lieu?.rayon ?? 150; $('dlieu').showModal();
+  if (!grande) { grande = fond('carte', {}); grande.setView([50.64, 4.67], 7); cercle = L.circle([50.64, 4.67], { ...CERCLE, radius: 150 }).addTo(grande); grande.on('move', rayonner); }
+  grande.invalidateSize(); if (lieu) grande.setView(lieu.pos, 16, { animate: false }); rayonner();
+}
+$('placer').onclick = choisirLieu; $('rayon').oninput = rayonner;
+$('moi').onclick = async () => { $('elieu').textContent = ''; $('moi').disabled = true; try { grande.setView(await situer(), 17); } catch (x) { $('elieu').textContent = x.message; } $('moi').disabled = false; };
+$('confirmer').onclick = () => {
+  if (grande.getZoom() < 14) { $('elieu').textContent = 'Zoome sur ton travail'; return; }
+  const c = grande.getCenter(); lieu = { pos: [c.lat, c.lng], rayon: +$('rayon').value }; localStorage.setItem('heures-lieu', JSON.stringify(lieu)); $('dlieu').close(); montrerLieu(); reagir('success');
+};
 
 function ligne(p) {
   const champ = (n, x) => { const i = el('input', { type: 'time', value: x ? heure(x.t) : '' }); i.setAttribute('aria-label', n); return i; };
@@ -114,13 +143,13 @@ $('fjour').onsubmit = async e => {
   b.disabled = false; afficher();
 };
 $('pointer').onclick = async e => {
-  const b = e.target, type = document.body.classList.contains('actif') ? 'd' : 'a';
+  const b = e.currentTarget, type = document.body.classList.contains('actif') ? 'd' : 'a';
   b.disabled = true; $('message').textContent = ''; reagir('loading', 0);
   try {
-    const i = await creer(type, Date.now()); noter(i); dernierPointage = i.number; allerSemaine(lundi(jour(Date.now())));
+    const i = await creer(type, Date.now()); noter(i); dernierPointage = i.number; choisi = jour(Date.now()); mois = choisi.slice(0, 7); afficher();
     const l = periodes(pointages, Date.now()), auj = jour(Date.now());
     $('titrefait').textContent = type === 'a' ? 'Arrivée enregistrée' : 'Départ enregistré'; $('heurefait').textContent = heure(lire(i).t);
-    $('fjourn').textContent = duree(total(l.filter(p => p.jour === auj))); $('fsem').textContent = duree(total(l.filter(p => lundi(p.jour) === semaine)));
+    $('bilan').textContent = `${duree(total(l.filter(p => p.jour === auj)))} aujourd’hui\n${duree(total(l.filter(p => lundi(p.jour) === lundi(auj))))} cette semaine`;
     $('annuler').textContent = 'Annuler ce pointage'; $('dfait').showModal(); reagir('success', 0); $('dfait').onclose = () => reagir(type === 'a' ? 'happy' : 'hello');
   } catch (x) { reagir('error'); $('message').textContent = `${x.message}, heure non enregistrée`; }
   b.disabled = false;
@@ -130,7 +159,6 @@ $('annuler').onclick = async e => {
   try { noter(await modifier(dernierPointage, { state: 'closed' })); $('dfait').close(); } catch (x) { e.target.textContent = x.message; }
   e.target.disabled = false; afficher();
 };
-$('sceau').setAttribute('d', [...Array(24)].map((_, i) => { const a = i * Math.PI / 12, r = i % 2 ? 41 : 48; return `${i ? 'L' : 'M'}${50 + r * Math.sin(a)} ${50 - r * Math.cos(a)}`; }).join('') + 'Z');
 const changer = n => { const [a, m] = mois.split('-').map(Number); mois = jour(new Date(a, m - 1 + n, 1)).slice(0, 7); afficher(); };
 $('avant').onclick = () => changer(-1); $('apres').onclick = () => changer(1);
 
@@ -152,8 +180,8 @@ const copier = (b, f) => b.onclick = async () => { const n = b.textContent; try 
 copier($('curl'), () => URL_ISSUES); copier($('cauth'), () => `Bearer ${cle}`);
 
 // Ouverture : cinq points pendant la lecture des heures, puis elle se reforme et l'écran apparaît
-$('app').hidden = false; afficher(); montrer();
+$('app').hidden = false; afficher(); montrerLieu();
 await Promise.all([Promise.race([charger(), new Promise(f => setTimeout(f, 6000))]), new Promise(f => setTimeout(f, 1500))]);
-document.body.classList.remove('charge'); reagir('happy', 2600); if (!cle) reglages();
-setInterval(afficher, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
+document.body.classList.remove('charge'); reagir('happy', 2600); suivre(); if (!cle) reglages();
+setInterval(afficher, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) { charger(); suivre(); } });
 navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();

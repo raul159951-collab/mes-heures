@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { lire, periodes, duree, instant, lundi, plus, total } from './logique.js';
+import { lire, periodes, duree, instant, lundi, plus, total, distance } from './logique.js';
 const J = '2026-12-29', H = (h, j = J) => instant(j, h); let id = 0;
 const a = (h, j) => ({ id: ++id, type: 'a', t: H(h, j) }), d = (h, j) => ({ id: ++id, type: 'd', t: H(h, j) });
 const f = (l, m = H('23:00')) => periodes(l, m);
@@ -15,4 +15,5 @@ assert.equal(lundi('2027-01-03'), '2026-12-28'); assert.equal(plus('2026-12-31',
 assert.equal(lire({ number: 1, title: 'Arrivee', body: null, created_at: '2026-12-29T07:00:00Z' }).t, Date.UTC(2026, 11, 29, 7));
 assert.equal(lire({ number: 1, title: 'depart', body: '2026-12-29T08:00:00.000Z', created_at: '2026-12-29T07:00:00Z' }).t, Date.UTC(2026, 11, 29, 8));
 assert.equal(lire({ number: 1, title: 'bug', created_at: '2026-12-29T07:00:00Z' }), null);
+assert.ok(Math.abs(distance([50.8467, 4.3525], [50.8949, 4.3415]) - 5415) < 30); assert.equal(distance([50, 4], [50, 4]), 0);
 console.log('ok');

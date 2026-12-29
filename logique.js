@@ -36,3 +36,7 @@ export const instant = (j, h) => new Date(`${j}T${h}:00`).getTime();
 export const plus = (j, n) => { const d = new Date(`${j}T12:00:00`); d.setDate(d.getDate() + n); return jour(d); };
 export const lundi = j => plus(j, -((new Date(`${j}T12:00:00`).getDay() + 6) % 7));
 export const total = l => l.reduce((s, p) => s + p.duree, 0);
+export function distance(a, b) {   // mètres entre deux [lat, lng]
+  const r = Math.PI / 180, s = (x, y) => Math.sin((y - x) * r / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(s(a[0], b[0]) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * s(a[1], b[1])));
+}

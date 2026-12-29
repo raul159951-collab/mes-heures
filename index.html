@@ -1,38 +1,38 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Mes heures</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';base-uri 'none';form-action 'none'">
-<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#efefef">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';img-src 'self' data: https://tile.openstreetmap.org;base-uri 'none';form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#efefef">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Mes heures">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
-<link rel="stylesheet" href="mascotte/liquid.css"><link rel="stylesheet" href="style.css"></head><body class="charge">
+<link rel="stylesheet" href="carte/leaflet.css"><link rel="stylesheet" href="mascotte/liquid.css"><link rel="stylesheet" href="style.css"></head><body class="charge">
 <main id="app" hidden>
-  <div id="hero">
-    <button id="reglages" class="rond" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
-    <p id="nomapp">Mes heures</p>
-    <p id="etat"></p>
-    <div id="scene"><i></i><i></i><i></i><i></i><i></i><i></i><div id="mascotte"></div></div>
-    <h1 id="compteur"></h1><p id="sous"></p>
-    <button id="pointer" class="go"></button>
-    <p id="message" role="status"></p>
-  </div>
-  <section class="panneau">
-    <div class="tete"><h2 id="nomsemaine"></h2><div class="fleches"><button id="savant" class="icone" aria-label="Semaine précédente"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="sapres" class="icone" aria-label="Semaine suivante"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
-    <div id="jours"></div>
-    <div class="tete"><h2 id="nomjour"></h2><button id="corriger" class="lien">Corriger</button></div>
-    <div id="plages"></div>
-    <div class="pied"><span>Total</span><b id="tsemaine"></b></div>
-  </section>
-  <section class="panneau">
-    <div class="tete"><h2 id="nommois"></h2><div class="fleches"><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
-    <b id="tmois"></b>
-    <div id="semaines"></div>
-  </section>
+<button id="reglages" class="icone" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+<div id="mascotte"></div>
+<h1 id="compteur"></h1>
+<p id="sous"></p>
+<button id="pointer" class="go"></button>
+<p id="message" role="status"></p>
+<div id="lieu"><div id="minicarte"></div><p id="zone"></p><button id="placer"></button></div>
+<section id="calendrier">
+  <div class="tete"><h2 id="nommois"></h2><div class="fleches"><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
+  <p id="tmois"></p>
+  <div id="grille"></div>
+  <div class="tete"><h2 id="nomjour"></h2><b id="tojour"></b></div>
+  <div id="plages"></div>
+  <button id="corriger" class="sec">Corriger</button>
+</section>
 </main>
+<dialog id="dlieu" aria-labelledby="titrelieu">
+  <div class="tete"><h3 id="titrelieu">Lieu de travail</h3><button class="lien" data-fermer>Fermer</button></div>
+  <div id="grandecarte"><div id="carte"></div><svg id="epingle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23s8-7.300 8-13.500a8 8 0 0 0-16 0C4 15.700 12 23 12 23z"/><circle cx="12" cy="9.500" r="3"/></svg><button id="moi">Ma position</button></div>
+  <label class="rayon" for="rayon"><span>Rayon</span><output id="vrayon"></output></label><input id="rayon" type="range" min="100" max="500" step="25">
+  <p id="elieu" role="alert" class="erreur"></p>
+  <button class="go" id="confirmer">Confirmer</button>
+</dialog>
 <dialog id="dfait" aria-labelledby="titrefait">
-  <svg class="sceau" viewBox="0 0 100 100" aria-hidden="true"><path id="sceau"/><path class="coche" d="m33 51 12 12 23-25"/></svg>
   <h3 id="titrefait"></h3><p id="heurefait"></p>
-  <dl><div><dt>Aujourd’hui</dt><dd id="fjourn"></dd></div><div><dt>Cette semaine</dt><dd id="fsem"></dd></div></dl>
+  <p id="bilan"></p>
   <button class="go" data-fermer>OK</button><button class="lien" id="annuler">Annuler ce pointage</button>
 </dialog>
 <dialog id="djour" aria-labelledby="titrejour"><form id="fjour">
@@ -43,15 +43,15 @@
   <div class="rang"><button type="button" class="sec" data-fermer>Annuler</button><button class="go">Enregistrer</button></div>
 </form></dialog>
 <dialog id="dreg" aria-labelledby="titrereg">
-  <div class="tete"><h3 id="titrereg">Installation</h3><button class="lien" data-fermer id="fermereg">Fermer</button></div>
+  <div class="tete"><h3 id="titrereg">Réglages</h3><button class="lien" data-fermer id="fermereg">Fermer</button></div>
   <ol>
     <li><a target="_blank" rel="noopener" href="https://github.com/new?name=mes-heures-donnees&visibility=private">Créer le dépôt privé</a></li>
     <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Mes%20heures&expires_in=none&issues=write">Créer la clé</a><small>Only select repositories, mes-heures-donnees</small></li>
     <li><form id="fcle"><label for="cle">Coller la clé</label><div class="rang"><input id="cle" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"><button class="go">Relier</button></div><p id="ecle" role="alert"></p></form></li>
     <li>Raccourcis, Automatisation
       <div class="copies"><button class="sec" id="curl">Copier l’URL</button><button class="sec" id="cauth">Copier Authorization</button></div>
-      <table><tr><th></th><th>Arriver</th><th>Partir</th></tr><tr><td>Méthode</td><td>POST</td><td>POST</td></tr><tr><td>En-tête</td><td colspan="2">Authorization</td></tr><tr><td>JSON title</td><td>arrivee</td><td>depart</td></tr></table>
+      <table><tr><th></th><th>Arriver</th><th>Partir</th></tr><tr><td>Rayon</td><td colspan="2" id="rrayon"></td></tr><tr><td>Méthode</td><td>POST</td><td>POST</td></tr><tr><td>En-tête</td><td colspan="2">Authorization</td></tr><tr><td>JSON title</td><td>arrivee</td><td>depart</td></tr></table>
     </li>
   </ol>
 </dialog>
-<script type="module" src="app.js"></script></body></html>
+<script src="carte/leaflet.js"></script><script type="module" src="app.js"></script></body></html>
