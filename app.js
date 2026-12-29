@@ -162,8 +162,9 @@ $('placer').onclick = choisirLieu; $('rayon').oninput = rayonner;
 $('moi').onclick = async () => { $('elieu').textContent = ''; $('moi').disabled = true; try { grande.setView(await situer(), 17); } catch (x) { $('elieu').textContent = x.message; } $('moi').disabled = false; };
 $('fadresse').onsubmit = async e => {
   e.preventDefault(); $('adresse').blur(); $('elieu').textContent = ''; const b = $('fadresse').lastElementChild; b.disabled = true;
+  const q = $('adresse').value.replace(/,/g, ', ').replace(/(\d)(?=\p{L}{2})/gu, '$1 ');   // « 47,9420Erpe » collé sans espaces
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'jsonv2', limit: 1, 'accept-language': 'fr', q: $('adresse').value })); if (!r.ok) throw 0;
+    const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'jsonv2', limit: 1, 'accept-language': 'fr', q })); if (!r.ok) throw 0;
     const [x] = await r.json(); if (x) grande.setView([+x.lat, +x.lon], 17, { animate: false }); else $('elieu').textContent = 'Adresse introuvable';
   } catch { $('elieu').textContent = 'Recherche impossible, réessaie'; }
   b.disabled = false;

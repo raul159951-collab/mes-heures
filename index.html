@@ -28,9 +28,9 @@
 <dialog tabindex="-1" id="dlieu" aria-labelledby="titrelieu">
   <div class="tete"><h3 id="titrelieu">Lieu de travail</h3><button class="lien" data-fermer>Fermer</button></div>
   <form id="fadresse" class="rang"><input id="adresse" type="search" enterkeyhint="search" autocomplete="street-address" aria-label="Adresse" placeholder="Adresse du travail" required><button class="sec">Chercher</button></form>
+  <p id="elieu" role="alert" class="erreur"></p>
   <div id="grandecarte"><div id="carte"></div><svg id="epingle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 23s8-7.300 8-13.500a8 8 0 0 0-16 0C4 15.700 12 23 12 23z"/><circle cx="12" cy="9.500" r="3"/></svg><button id="moi">Ma position</button></div>
   <label class="rayon" for="rayon"><span>Rayon</span><output id="vrayon"></output></label><input id="rayon" type="range" min="100" max="500" step="25">
-  <p id="elieu" role="alert" class="erreur"></p>
   <button class="go" id="confirmer">Confirmer</button>
 </dialog>
 <dialog tabindex="-1" id="dfait" aria-labelledby="titrefait">
