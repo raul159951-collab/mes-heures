@@ -2,19 +2,24 @@
 <html lang="fr"><head><meta charset="utf-8"><title>Mes heures</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';base-uri 'none';form-action 'none'">
-<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#25453d">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mes heures">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
 <link rel="stylesheet" href="style.css"></head><body>
 <main id="app" hidden>
-  <header><p id="etat"></p><button id="reglages" class="icone" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button></header>
-  <h1 id="compteur"></h1>
-  <button id="pointer" class="go"></button>
+  <div id="machine">
+    <img class="fond" src="img/machine.webp" alt=""><img class="voyant" src="img/voyant.webp" alt=""><img class="enfonce" src="img/touche.webp" alt="">
+    <p id="etat"></p>
+    <button id="reglages" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+    <h1 id="compteur"></h1>
+    <button id="pointer"></button>
+  </div>
+  <div id="fente"><div id="carte"></div></div>
   <p id="message" role="status"></p>
-  <h2><span>Semaine</span><b id="tsemaine"></b></h2>
-  <div id="semaine"></div>
-  <h2><span class="mois"><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="nommois"></span><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></span><b id="tmois"></b></h2>
-  <ul id="jours"></ul>
+  <section id="ratelier">
+    <h2><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><span id="nommois"></span><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><b id="tmois"></b></h2>
+    <div id="cartes"></div>
+  </section>
 </main>
 <dialog id="djour" aria-labelledby="titrejour"><form id="fjour">
   <div class="tete"><h3 id="titrejour"></h3><b id="tjour"></b></div>
