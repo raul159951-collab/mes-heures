@@ -31,61 +31,38 @@ async function charger() {
 const el = (tag, props = {}, ...enfants) => { const e = Object.assign(document.createElement(tag), props); e.append(...enfants); return e; };
 const nom = (j, o) => new Date(`${j}T12:00:00`).toLocaleDateString('fr-FR', o);
 const lisible = d => d.replace(/^\S/, c => c.toUpperCase());
-let semaine = lundi(jour(Date.now())), frais = new Set();
-
-// Compteur à rouleaux : chaque tambour glisse jusqu'à son chiffre
-function rouleaux(ms) {
-  const c = $('compteur'), m = Math.floor(ms / 6e4), h = String(Math.floor(m / 60)), mn = String(m % 60).padStart(2, '0');
-  if (c.dataset.n !== String(h.length)) {
-    c.dataset.n = h.length;
-    const t = () => el('i', {}, el('span', {}, ...[...'0123456789'].map(n => el('b', { textContent: n }))));
-    c.replaceChildren(...[...h].map(t), el('em', { textContent: 'h' }), t(), t(), el('em', { textContent: 'min' }));
-    [...c.children].forEach(x => x.setAttribute('aria-hidden', 'true')); c.setAttribute('role', 'img'); void c.offsetHeight;
-  }
-  c.setAttribute('aria-label', `${h} h ${mn} aujourd’hui`);
-  c.querySelectorAll('span').forEach((s, i) => s.style.setProperty('--n', (h + mn)[i]));
-}
-const tampon = (p, manque) => {
-  if (!p) return el('span', { className: manque ? 'manque' : 'vide', textContent: manque ? 'oubli' : '' });
-  const s = el('span', { className: 'tampon' + (frais.has(p.id) ? ' frais' : ''), textContent: heure(p.t) });
-  s.style.setProperty('--r', `${(p.id * 37 % 7 - 3) * .7}deg`); s.style.setProperty('--y', `${p.id * 53 % 5 - 2}px`); s.style.setProperty('--o', .82 + p.id * 29 % 5 * .045);
-  return el('span', {}, s);
-};
+let semaine = lundi(jour(Date.now())), choisi = jour(Date.now()), dernierPointage = null;
 const titreSemaine = l => { const f = plus(l, 6), memeMois = l.slice(0, 7) === f.slice(0, 7); return `${nom(l, memeMois ? { day: 'numeric' } : { day: 'numeric', month: 'long' })} au ${nom(f, { day: 'numeric', month: 'long' })}`; };
+const hm = (e, ms) => { const [h, , m] = duree(ms).split(' '); e.replaceChildren(h, el('small', { textContent: 'h' }), m); };
 
 function afficher() {
   const t = Date.now(), auj = jour(t), l = periodes(pointages, t), de = j => l.filter(p => p.jour === j), dernier = l.at(-1), actif = !!dernier?.encours;
+  const somme = x => total(l.filter(p => lundi(p.jour) === x));
   document.body.classList.toggle('actif', actif);
-  $('etat').textContent = actif ? `Au travail depuis ${heure(dernier.a.t)}` : dernier?.d && jour(dernier.d.t) === auj ? `Parti à ${heure(dernier.d.t)}` : lisible(nom(auj, { weekday: 'long', day: 'numeric', month: 'long' }));
-  rouleaux(actif && dernier.jour !== auj ? dernier.duree : total(de(auj)));
+  $('etat').textContent = actif ? 'Au travail' : lisible(nom(auj, { weekday: 'long', day: 'numeric', month: 'long' }));
+  hm($('compteur'), actif && dernier.jour !== auj ? dernier.duree : total(de(auj)));
+  $('sous').textContent = actif ? `depuis ${heure(dernier.a.t)}` : dernier?.d && jour(dernier.d.t) === auj ? `Parti à ${heure(dernier.d.t)}` : '';
   $('pointer').textContent = actif ? 'Partir' : 'Arriver';
 
-  const jours = [...Array(7)].map((_, i) => plus(semaine, i)), somme = x => total(l.filter(p => lundi(p.jour) === x));
-  $('carte').replaceChildren(
-    el('h2', { textContent: `Semaine du ${titreSemaine(semaine)}` }),
-    el('div', { className: 'entete' }, ...['', 'arrivée', 'départ', 'arrivée', 'départ', 'total'].map(x => el('span', { textContent: x }))),
-    ...jours.map(j => {
-      const ps = de(j), d = total(ps), cases = [];
-      for (let i = 0; i < Math.max(2, ps.length + ps.length % 2); i++) cases.push(tampon(ps[i]?.a, ps[i]?.manque), tampon(ps[i]?.d, ps[i]?.manque));
-      const b = el('button', { className: 'jour' + (j === auj ? ' auj' : ''), disabled: j > auj, onclick: () => ouvrir(j) }, el('span', { className: 'nom', textContent: lisible(nom(j, { weekday: 'short' }).replace('.', '')) + ' ' + +j.slice(8) }), el('span', { className: 'cases' }, ...cases), el('b', { textContent: d ? duree(d).replace(' h ', ':') : '' }));
-      b.setAttribute('aria-label', `${nom(j, { weekday: 'long', day: 'numeric', month: 'long' })}, ${ps.map(p => `${p.a ? heure(p.a.t) : 'arrivée oubliée'} à ${p.d ? heure(p.d.t) : p.encours ? 'maintenant' : 'départ oublié'}`).join(', ') || 'rien'}, ${duree(d)}`); return b;
-    }),
-    el('div', { className: 'somme' }, el('span', { textContent: 'Total' }), el('b', { textContent: duree(somme(semaine)) })));
+  $('nomsemaine').textContent = semaine === lundi(auj) ? 'Cette semaine' : titreSemaine(semaine); $('sapres').disabled = semaine >= lundi(auj);
+  $('jours').replaceChildren(...[...Array(7)].map((_, i) => plus(semaine, i)).map(j => {
+    const ps = de(j), d = total(ps), manque = ps.some(p => p.manque);
+    const b = el('button', { className: 'tuile' + (d || manque ? ' plein' : ''), disabled: j > auj, onclick: () => { choisi = j; afficher(); } }, el('b', { textContent: +j.slice(8) }), el('span', { textContent: lisible(nom(j, { weekday: 'short' }).replace('.', '')) }), el('em', { className: manque ? 'manque' : '', textContent: manque ? 'Oubli' : d ? duree(d).replace(' h ', ':') : '' }));
+    b.setAttribute('aria-pressed', j === choisi); b.setAttribute('aria-label', `${nom(j, { weekday: 'long', day: 'numeric', month: 'long' })}, ${duree(d)}${manque ? ', oubli' : ''}`); return b;
+  }));
+  $('nomjour').textContent = choisi === auj ? 'Aujourd’hui' : lisible(nom(choisi, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const pl = de(choisi).map(p => el('span', { className: p.manque ? 'manque' : p.encours ? 'encours' : '', textContent: `${p.a ? heure(p.a.t) : 'Oubli'} – ${p.d ? heure(p.d.t) : p.encours ? 'en cours' : 'oubli'}` }));
+  $('plages').replaceChildren(...(pl.length ? pl : [el('span', { className: 'rien', textContent: 'Aucune heure' })]));
+  $('tsemaine').textContent = duree(somme(semaine)); $('tsemaine').previousSibling.textContent = 'Total';
 
   $('nommois').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('apres').disabled = mois >= auj.slice(0, 7);
-  $('tmois').textContent = duree(total(l.filter(p => p.jour.startsWith(mois))));
+  hm($('tmois'), total(l.filter(p => p.jour.startsWith(mois))));
   const lundis = []; for (let x = lundi(mois + '-01'); x.slice(0, 7) <= mois && x <= auj; x = plus(x, 7)) lundis.unshift(x);
-  $('cartes').replaceChildren(...lundis.filter(x => x !== semaine).map(x => el('button', { className: 'rangee', onclick: () => sortir(x) }, el('span', { textContent: titreSemaine(x) }), l.some(p => p.manque && lundi(p.jour) === x) ? el('span', { className: 'manque', textContent: 'oubli' }) : '', el('b', { textContent: somme(x) ? duree(somme(x)) : '' }))));
+  $('semaines').replaceChildren(...lundis.map(x => el('button', { onclick: () => { allerSemaine(x); scrollTo({ top: 0, behavior: 'smooth' }); } }, el('span', { textContent: titreSemaine(x) }), l.some(p => p.manque && lundi(p.jour) === x) ? el('i', { textContent: 'Oubli' }) : '', el('b', { textContent: somme(x) ? duree(somme(x)) : '' }))));
 }
-
-const calme = matchMedia('(prefers-reduced-motion:reduce)');
-const bouger = async (e, de, a, ms, courbe) => { if (!calme.matches) await e.animate([{ transform: de }, { transform: a }], { duration: ms, easing: courbe, fill: 'forwards' }).finished.catch(() => {}); };
-const RENTREE = 'translateY(-101%)', poser = e => e.getAnimations().forEach(x => x.cancel());
-async function sortir(x) {   // range la carte et sort celle de la semaine choisie
-  const c = $('carte'); scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' });
-  await bouger(c, 'none', RENTREE, 240, 'cubic-bezier(.6,0,.9,.4)'); semaine = x; afficher();
-  await bouger(c, RENTREE, 'none', 420, 'cubic-bezier(.2,.9,.3,1)'); poser(c);
-}
+const montrer = () => { const c = $('jours'), b = c.querySelector('[aria-pressed=true]'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - (c.clientWidth - b.offsetWidth) / 2; };
+function allerSemaine(x) { const auj = jour(Date.now()); semaine = x; choisi = x === lundi(auj) ? auj : x; afficher(); montrer(); }
+$('savant').onclick = () => allerSemaine(plus(semaine, -7)); $('sapres').onclick = () => allerSemaine(plus(semaine, 7)); $('corriger').onclick = () => ouvrir(choisi);
 
 function ligne(p) {
   const champ = (n, x) => { const i = el('input', { type: 'time', value: x ? heure(x.t) : '' }); i.setAttribute('aria-label', n); return i; };
@@ -123,16 +100,24 @@ $('fjour').onsubmit = async e => {
   } catch (x) { $('ejour').textContent = x.message; }
   b.disabled = false; afficher();
 };
-$('pointer').onclick = async e => {   // la carte monte dans la machine, ressort tamponnée
-  const b = e.target, c = $('carte'), type = document.body.classList.contains('actif') ? 'd' : 'a';
-  if (b.disabled) return;
-  b.disabled = true; document.body.classList.add('frappe'); semaine = lundi(jour(Date.now())); $('message').textContent = '';
-  const monte = bouger(c, 'none', 'translateY(-34%)', 200, 'cubic-bezier(.5,0,.8,.5)');
-  try { const i = await creer(type, Date.now()); await monte; noter(i); frais = new Set([i.number]); if (!calme.matches) $('machine').animate([{ translate: '0 0' }, { translate: '0 3px' }, { translate: '0 0' }], { duration: 130 }); }
-  catch (x) { await monte; $('message').textContent = `${x.message}, heure non enregistrée`; }
-  document.body.classList.remove('frappe'); afficher();
-  await bouger(c, 'translateY(-34%)', 'none', 380, 'cubic-bezier(.2,.9,.3,1)'); poser(c); frais.clear(); b.disabled = false;
+$('pointer').onclick = async e => {
+  const b = e.target, type = document.body.classList.contains('actif') ? 'd' : 'a';
+  b.disabled = true; $('message').textContent = '';
+  try {
+    const i = await creer(type, Date.now()); noter(i); dernierPointage = i.number; allerSemaine(lundi(jour(Date.now())));
+    const l = periodes(pointages, Date.now()), auj = jour(Date.now());
+    $('titrefait').textContent = type === 'a' ? 'Arrivée enregistrée' : 'Départ enregistré'; $('heurefait').textContent = heure(lire(i).t);
+    $('fjourn').textContent = duree(total(l.filter(p => p.jour === auj))); $('fsem').textContent = duree(total(l.filter(p => lundi(p.jour) === semaine)));
+    $('annuler').textContent = 'Annuler ce pointage'; $('dfait').showModal();
+  } catch (x) { $('message').textContent = `${x.message}, heure non enregistrée`; }
+  b.disabled = false;
 };
+$('annuler').onclick = async e => {
+  e.target.disabled = true;
+  try { noter(await modifier(dernierPointage, { state: 'closed' })); $('dfait').close(); } catch (x) { e.target.textContent = x.message; }
+  e.target.disabled = false; afficher();
+};
+$('sceau').setAttribute('d', [...Array(24)].map((_, i) => { const a = i * Math.PI / 12, r = i % 2 ? 41 : 48; return `${i ? 'L' : 'M'}${50 + r * Math.sin(a)} ${50 - r * Math.cos(a)}`; }).join('') + 'Z');
 const changer = n => { const [a, m] = mois.split('-').map(Number); mois = jour(new Date(a, m - 1 + n, 1)).slice(0, 7); afficher(); };
 $('avant').onclick = () => changer(-1); $('apres').onclick = () => changer(1);
 
@@ -154,6 +139,6 @@ const copier = (b, f) => b.onclick = async () => { const n = b.textContent; try 
 copier($('curl'), () => URL_ISSUES); copier($('cauth'), () => `Bearer ${cle}`);
 
 $('app').hidden = false; afficher(); cle ? charger() : reglages();
-bouger($('carte'), RENTREE, 'none', 700, 'cubic-bezier(.2,.9,.3,1)').then(() => poser($('carte')));
+montrer();
 setInterval(afficher, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) charger(); });
 navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();
