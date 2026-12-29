@@ -78,7 +78,7 @@ Object.assign(mascotte.canvas, { width: 1280, height: 720 }); mascotte.ctx.scale
 Object.assign(mascotte.off, { width: 640, height: 360 }); mascotte.im = mascotte.g.createImageData(640, 360);
 mascotte.root.setAttribute('aria-label', 'Mascotte'); mascotte.play('loading'); mascotte.blend = 1;
 let retour, tour = 0;
-const calme = () => { const h = new Date().getHours(); return !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
+const calme = () => { const h = new Date().getHours(); return !question && !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
 const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => mascotte.play(calme()), ms); };
 mascotte.canvas.addEventListener('pointerup', () => { if (mascotte.animation === 'hello') reagir(REACTIONS[tour++ % REACTIONS.length]); else reagir('happy', 2600); });
 new IntersectionObserver(([e]) => e.isIntersecting ? mascotte.resume() : mascotte.pause()).observe($('mascotte'));
