@@ -74,6 +74,8 @@ $('corriger').onclick = () => ouvrir(choisi);
 
 // La mascotte (module de Raul, non modifié) : elle réagit aux pointages et au doigt
 const REACTIONS = ['hello', 'laugh', 'love', 'surprise', 'curious', 'shy', 'happy', 'thinking', 'impatient', 'sulk'];
+// la fenêtre prend le focus elle-même, sinon l'iPhone encadre son premier lien
+const montrer = id => { $(id).showModal(); $(id).focus(); };
 const mascotte = new Liquid('#mascotte', { size: 168, shadow: false, colors: {} });
 Object.assign(mascotte.canvas, { width: 1280, height: 720 }); mascotte.ctx.scale(2, 2); mascotte.ctx.imageSmoothingQuality = 'high';   // écran Retina
 Object.assign(mascotte.off, { width: 640, height: 360 }); mascotte.im = mascotte.g.createImageData(640, 360);
@@ -120,7 +122,7 @@ $('rapport').onclick = () => {
   const l = periodes(pointages, Date.now()), q = questions(pointages, Date.now()).filter(x => x.j.startsWith(mois));
   $('titrerap').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('totalrap').textContent = duree(total(l.filter(p => p.jour.startsWith(mois))));
   $('erap').textContent = q.length ? `À compléter : ${q.map(x => +x.j.slice(8)).reverse().join(', ')} ${nom(mois + '-01', { month: 'long' })}` : '';
-  $('personne').value = localStorage.getItem('heures-nom') ?? ''; $('drap').showModal();
+  $('personne').value = localStorage.getItem('heures-nom') ?? ''; montrer('drap');
 };
 $('frap').onsubmit = async e => {
   e.preventDefault(); const n = $('personne').value.trim(); localStorage.setItem('heures-nom', n);
@@ -152,7 +154,7 @@ const situer = () => new Promise((ok, non) => navigator.geolocation ? navigator.
 const suivre = () => { if (lieu && localStorage.getItem('heures-geo')) situer().then(montrerLieu, () => {}); };
 const rayonner = () => { cercle.setLatLng(grande.getCenter()).setRadius(+$('rayon').value); $('vrayon').textContent = metres(+$('rayon').value); };
 function choisirLieu() {
-  $('elieu').textContent = ''; $('rayon').value = lieu?.rayon ?? 150; $('dlieu').showModal();
+  $('elieu').textContent = ''; $('rayon').value = lieu?.rayon ?? 150; montrer('dlieu');
   if (!grande) { grande = fond('carte', {}); grande.setView([50.64, 4.67], 7); cercle = L.circle([50.64, 4.67], { ...CERCLE, radius: 150 }).addTo(grande); grande.on('move', rayonner); }
   grande.invalidateSize(); if (lieu) grande.setView(lieu.pos, 16, { animate: false }); rayonner();
 }
@@ -175,7 +177,7 @@ function ouvrir(j, habitude) {
   $('lignes').replaceChildren(...(l.length ? l : [null]).map(ligne));
   const modele = habitude && !l.length && tous.findLast(p => p.d && !p.manque && p.jour < j);   // jour oublié : on propose l'horaire du dernier jour travaillé
   if (modele) $('lignes').replaceChildren(...tous.filter(p => p.jour === modele.jour && p.a && p.d).map(p => { const r = ligne(null), [a, d] = r.querySelectorAll('input'); a.value = heure(p.a.t); d.value = heure(p.d.t); return r; }));
-  $('tjour').hidden = !!modele; $('djour').showModal();
+  $('tjour').hidden = !!modele; montrer('djour');
 }
 $('ajouter').onclick = () => $('lignes').append(ligne(null));
 $('fjour').onsubmit = async e => {
@@ -210,7 +212,7 @@ $('pointer').onclick = async e => {
     const l = periodes(pointages, Date.now()), auj = jour(Date.now());
     $('titrefait').textContent = type === 'a' ? 'Arrivée enregistrée' : 'Départ enregistré'; $('heurefait').textContent = heure(lire(i).t);
     $('bilan').textContent = `${duree(total(l.filter(p => p.jour === auj)))} aujourd’hui\n${duree(total(l.filter(p => lundi(p.jour) === lundi(auj))))} cette semaine`;
-    $('annuler').textContent = 'Annuler ce pointage'; $('dfait').showModal(); reagir('success', 0); $('dfait').onclose = () => reagir(type === 'a' ? 'happy' : 'hello');
+    $('annuler').textContent = 'Annuler ce pointage'; montrer('dfait'); reagir('success', 0); $('dfait').onclose = () => reagir(type === 'a' ? 'happy' : 'hello');
   } catch (x) { reagir('error'); $('message').textContent = `${x.message}, heure non enregistrée`; }
   b.disabled = false;
 };
@@ -222,7 +224,7 @@ $('annuler').onclick = async e => {
 const changer = n => { const [a, m] = mois.split('-').map(Number); mois = jour(new Date(a, m - 1 + n, 1)).slice(0, 7); afficher(); };
 $('avant').onclick = () => changer(-1); $('apres').onclick = () => changer(1);
 
-const reglages = () => { $('fermereg').hidden = !cle; $('curl').disabled = $('cauth').disabled = !cle; if (!$('dreg').open) $('dreg').showModal(); };
+const reglages = () => { $('fermereg').hidden = !cle; $('curl').disabled = $('cauth').disabled = !cle; if (!$('dreg').open) montrer('dreg'); };
 $('reglages').onclick = reglages;
 $('dreg').oncancel = e => { if (!cle) e.preventDefault(); };
 document.querySelectorAll('[data-fermer]').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -242,6 +244,6 @@ copier($('curl'), () => URL_ISSUES); copier($('cauth'), () => `Bearer ${cle}`);
 // Ouverture : cinq points pendant la lecture des heures, puis elle se reforme et l'écran apparaît
 $('app').hidden = false; afficher(); montrerLieu();
 await Promise.all([Promise.race([charger(), new Promise(f => setTimeout(f, 6000))]), new Promise(f => setTimeout(f, 1500))]);
-document.body.classList.remove('charge'); reagir('happy', 2600); dite = JSON.stringify(question); suivre(); if (!cle) reglages();
+document.body.classList.remove('charge'); reagir('happy', 2600); dite = JSON.stringify(question); suivre(); if (!cle) setTimeout(reglages, 1500);
 setInterval(compter, 250); document.addEventListener('visibilitychange', () => { if (!document.hidden) { charger(); suivre(); } });
 navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();

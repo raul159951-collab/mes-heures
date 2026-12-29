@@ -17,7 +17,7 @@ svg:not(.leaflet-zoom-animated){width:24px;fill:none;stroke:currentColor;stroke-
 #logo{position:absolute;left:16px;top:calc(16px + env(safe-area-inset-top));z-index:2}
 #reglages{position:absolute;right:6px;top:calc(8px + env(safe-area-inset-top));z-index:2}
 #mascotte{height:216px;margin-top:40px;position:relative;transition:height .6s cubic-bezier(.3,1,.4,1)}#mascotte .liquid-mascot{transition:top .6s cubic-bezier(.3,1,.4,1),scale .7s cubic-bezier(.3,1.1,.4,1)}
-#mascotte .liquid-mascot{position:absolute;left:50%;top:calc(108px + var(--parle,0px));translate:-50% -181px;max-width:none}#mascotte canvas{touch-action:pan-y;clip-path:inset(0 22%)}
+#mascotte .liquid-mascot{position:absolute;left:50%;top:calc(108px + var(--parle,0px));translate:-50% -181px;max-width:none}#mascotte canvas{touch-action:pan-y}
 #compteur{text-align:center;font-size:4.75rem;line-height:1;font-weight:650;letter-spacing:-.055em;margin-top:8px}#compteur small{font-size:.45em;letter-spacing:0;margin:0 .1em 0 .14em;font-weight:600}#compteur .sec60{margin:0 0 0 .3em;color:var(--gris)}
 #sous{text-align:center;color:var(--gris);white-space:pre-line;margin-top:8px}
 #pointer{width:100%;margin-top:24px}
@@ -48,7 +48,7 @@ svg:not(.leaflet-zoom-animated){width:24px;fill:none;stroke:currentColor;stroke-
 #tojour{font-size:1.25rem;font-weight:600}#plages{margin-bottom:16px}#plages p{display:flex;justify-content:space-between;min-height:32px;align-items:center}#plages p:not(.manque){color:var(--gris)}#calendrier .rang>*{flex:1;padding:0 8px}
 
 /* feuilles */
-dialog{border:0;color:inherit;width:100%;max-width:480px;margin:auto auto 0;border-radius:24px 24px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto;background:#fff}
+dialog:focus{outline:0}dialog{border:0;color:inherit;width:100%;max-width:480px;margin:auto auto 0;border-radius:24px 24px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto;background:#fff}
 dialog::backdrop{background:#0005}dialog[open]{animation:monte .38s cubic-bezier(.2,.9,.25,1)}@keyframes monte{from{transform:translateY(100%)}}
 #dfait{text-align:center;padding-top:32px}#dfait .go{width:100%;margin-bottom:8px}#dfait .lien{margin:0}#heurefait{font-size:4.75rem;line-height:1.1;font-weight:650;letter-spacing:-.055em}#bilan{white-space:pre-line;color:var(--gris);margin:8px 0 24px}
 #grandecarte{position:relative;height:min(52vh,440px);border-radius:12px;overflow:hidden;margin-top:8px;isolation:isolate}
