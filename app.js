@@ -110,6 +110,7 @@ $('aucun').onclick = () => reposer(questions(pointages, Date.now()).filter(x => 
 $('oui').onclick = () => ouvrir(question.j, true);
 
 // Rapport du mois affiché
+const logo = fetch('oomi.svg').then(r => r.text()).then(t => t.match(/ d="([^"]+)"/)[1]);
 $('rapport').onclick = () => {
   const l = periodes(pointages, Date.now()), q = questions(pointages, Date.now()).filter(x => x.j.startsWith(mois));
   $('titrerap').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('totalrap').textContent = duree(total(l.filter(p => p.jour.startsWith(mois))));
@@ -118,7 +119,8 @@ $('rapport').onclick = () => {
 };
 $('frap').onsubmit = async e => {
   e.preventDefault(); const n = $('personne').value.trim(); localStorage.setItem('heures-nom', n);
-  const f = new File([rapport(mois, n, periodes(pointages, Date.now()), repos(pointages))], `Heures ${mois}.pdf`, { type: 'application/pdf' });
+  let trace; try { trace = await logo; } catch { $('erap').textContent = 'Logo introuvable, rouvre l’app'; return; }
+  const f = new File([rapport(mois, n, periodes(pointages, Date.now()), repos(pointages), trace)], `Heures ${mois}.pdf`, { type: 'application/pdf' });
   if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (x) { if (x.name !== 'AbortError') { $('erap').textContent = 'Partage impossible'; return; } } }
   else { const u = URL.createObjectURL(f); el('a', { href: u, download: f.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
   $('drap').close();
