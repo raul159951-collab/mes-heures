@@ -66,6 +66,7 @@ function afficher() {
   }
   const foyer = document.activeElement?.dataset?.j; $('grille').replaceChildren(...cases); if (foyer) $('grille').querySelector(`[data-j="${foyer}"]`)?.focus({ preventScroll: true });
 
+  $('chome').hidden = de(choisi).length ? !de(choisi).some(p => p.manque) : libres.has(choisi);
   $('nomjour').textContent = lisible(nom(choisi, { weekday: 'long', day: 'numeric', month: 'long' })); $('tojour').textContent = de(choisi).length ? duree(total(de(choisi))) : '';
   $('plages').replaceChildren(...(de(choisi).length ? de(choisi).map(p => el('p', { className: p.manque ? 'manque' : '' }, el('span', { textContent: p.encours ? `Depuis ${heure(p.a.t)}` : p.manque ? (p.a ? `Arrivé à ${heure(p.a.t)}, départ oublié` : `Parti à ${heure(p.d.t)}, arrivée oubliée`) : `${heure(p.a.t)} à ${heure(p.d.t)}` }), el('span', { textContent: p.manque ? '' : duree(p.duree) }))) : [el('p', { textContent: libres.has(choisi) ? 'Repos' : 'Aucune heure' })]));
 }
@@ -90,16 +91,20 @@ function demander() {
   const q = aJour && cle ? questions(pointages, Date.now()) : [], vides = q.filter(x => x.type === 'jour'), nouvelle = q[0]?.j !== question?.j;
   question = q[0] ?? null; $('bulle').hidden = !question; if (!question) return;
   const jour1 = question.type === 'jour';
-  $('demande').textContent = jour1 ? `Tu as travaillé ${jourLong(question.j)} ?` : `Tu es ${question.type === 'depart' ? 'parti' : 'arrivé'} à quelle heure ${jourLong(question.j)} ?`;
-  $('non').hidden = !jour1; $('oui').textContent = jour1 ? 'Oui' : 'Mettre l’heure';
+  const seul = duJour(question.j).find(p => p.manque), quand = jourLong(question.j);
+  $('demande').textContent = jour1 ? `Tu as travaillé ${quand} ?` : seul.a ? `Arrivé à ${heure(seul.a.t)} ${quand}, tu es parti à quelle heure ?` : `Parti à ${heure(seul.d.t)} ${quand}, tu étais arrivé à quelle heure ?`;
+  $('non').textContent = jour1 ? 'Non' : 'Pas travaillé'; $('oui').textContent = jour1 ? 'Oui' : 'Mettre l’heure';
   $('aucun').hidden = !jour1 || vides.length < 2; $('aucun').textContent = `Non, aucun des ${vides.length} jours`;
   if (nouvelle && !document.body.classList.contains('charge')) reagir('curious');
 }
+// « pas travaillé » efface le pointage resté seul et garde les vraies heures ; s'il n'y en a pas, le jour est noté en repos
+const duJour = j => periodes(pointages, Date.now()).filter(p => p.jour === j);
 const reposer = async js => {
-  const b = [$('non'), $('oui'), $('aucun')]; b.forEach(x => x.disabled = true); $('message').textContent = '';
-  try { for (const j of js) noter(await creer('r', instant(j, '12:00'))); reagir('happy', 2600); } catch (x) { reagir('error'); $('message').textContent = x.message; }
+  const b = [$('non'), $('oui'), $('aucun'), $('chome')]; b.forEach(x => x.disabled = true); $('message').textContent = '';
+  try { for (const j of js) { const ps = duJour(j), seuls = ps.filter(p => p.manque); if (seuls.length === ps.length) noter(await creer('r', instant(j, '12:00'))); for (const id of seuls.flatMap(p => p.ids)) noter(await modifier(id, { state: 'closed' })); } reagir('happy', 2600); } catch (x) { reagir('error'); $('message').textContent = x.message; }
   b.forEach(x => x.disabled = false); afficher();
 };
+$('chome').onclick = () => reposer([choisi]);
 $('non').onclick = () => reposer([question.j]);
 $('aucun').onclick = () => reposer(questions(pointages, Date.now()).filter(x => x.type === 'jour').map(x => x.j));
 $('oui').onclick = () => ouvrir(question.j, true);
