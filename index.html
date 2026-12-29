@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><title>Mes heures</title>
+<html lang="fr"><head><meta charset="utf-8"><title>Oomi</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';connect-src 'self' https://api.github.com;style-src 'self' 'unsafe-inline';img-src 'self' data: https://tile.openstreetmap.org;base-uri 'none';form-action 'none'">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#efefef">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Mes heures">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Oomi">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
 <link rel="stylesheet" href="carte/leaflet.css"><link rel="stylesheet" href="mascotte/liquid.css"><link rel="stylesheet" href="style.css"></head><body class="charge">
 <main id="app" hidden>
+<img id="logo" src="oomi.svg" alt="Oomi" width="102" height="28">
 <button id="reglages" class="icone" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
 <div id="mascotte"></div>
+<div id="bulle" role="status" hidden><p id="demande"></p><div class="rang"><button id="non" class="sec">Non</button><button id="oui" class="go">Oui</button></div><button id="aucun" class="lien"></button></div>
 <h1 id="compteur"></h1>
 <p id="sous"></p>
 <button id="pointer" class="go"></button>
@@ -18,6 +20,7 @@
   <div class="tete"><h2 id="nommois"></h2><div class="fleches"><button id="avant" class="icone" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button id="apres" class="icone" aria-label="Mois suivant"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
   <p id="tmois"></p>
   <div id="grille"></div>
+  <button id="rapport" class="sec">Rapport du mois</button>
   <div class="tete"><h2 id="nomjour"></h2><b id="tojour"></b></div>
   <div id="plages"></div>
   <button id="corriger" class="sec">Corriger</button>
@@ -35,6 +38,13 @@
   <p id="bilan"></p>
   <button class="go" data-fermer>OK</button><button class="lien" id="annuler">Annuler ce pointage</button>
 </dialog>
+<dialog id="drap" aria-labelledby="titrerap"><form id="frap">
+  <div class="tete"><h3 id="titrerap"></h3><button type="button" class="lien" data-fermer>Fermer</button></div>
+  <p id="totalrap"></p>
+  <label for="personne">Nom sur le rapport</label><input id="personne" autocomplete="name" maxlength="60">
+  <p id="erap" class="erreur" role="alert"></p>
+  <button class="go">Créer le PDF</button>
+</form></dialog>
 <dialog id="djour" aria-labelledby="titrejour"><form id="fjour">
   <div class="tete"><h3 id="titrejour"></h3><b id="tjour"></b></div>
   <div id="lignes"></div>

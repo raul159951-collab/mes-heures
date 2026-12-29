@@ -1,9 +1,10 @@
 import { Liquid } from './mascotte/liquid.js';
-import { lire, periodes, jour, heure, duree, instant, plus, lundi, total, distance } from './logique.js';
+import { lire, periodes, jour, heure, duree, instant, plus, lundi, total, distance, repos, questions } from './logique.js';
+import { rapport } from './rapport.js';
 const $ = id => document.getElementById(id);
 const DEPOT = 'raul159951-collab/mes-heures-donnees', URL_ISSUES = `https://api.github.com/repos/${DEPOT}/issues`;
 const lu = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-let cle = localStorage.getItem('heures-cle') || '', pointages = lu('heures-cache', []), mois = jour(Date.now()).slice(0, 7), edite = null, occupe = false;
+let cle = localStorage.getItem('heures-cle') || '', pointages = lu('heures-cache', []), mois = jour(Date.now()).slice(0, 7), edite = null, occupe = false, aJour = false;
 
 async function api(url, options = {}, k = cle) {
   let r;
@@ -12,7 +13,7 @@ async function api(url, options = {}, k = cle) {
   if (!r.ok) throw Error(r.status === 401 ? 'Clé refusée' : r.status === 404 ? 'Dépôt introuvable avec cette clé' : r.status === 403 ? 'Clé sans accès aux issues' : `Erreur GitHub ${r.status}`);
   return r.json();
 }
-const creer = (type, t) => api(URL_ISSUES, { method: 'POST', body: JSON.stringify({ title: type === 'a' ? 'arrivee' : 'depart', body: new Date(t).toISOString() }) });
+const creer = (type, t) => api(URL_ISSUES, { method: 'POST', body: JSON.stringify({ title: { a: 'arrivee', d: 'depart', r: 'repos' }[type], body: new Date(t).toISOString() }) });
 const modifier = (id, x) => api(`${URL_ISSUES}/${id}`, { method: 'PATCH', body: JSON.stringify(x) });
 const garder = () => localStorage.setItem('heures-cache', JSON.stringify(pointages));
 const noter = i => { const p = lire(i); pointages = pointages.filter(x => x.id !== i.number); if (p && i.state === 'open') pointages.push(p); garder(); };
@@ -24,7 +25,7 @@ async function charger() {
   try {
     const l = [];
     for (let p = 1, n = 100; n === 100; p++) { const x = await api(`${URL_ISSUES}?state=open&per_page=100&page=${p}`); n = x.length; l.push(...x); }
-    pointages = l.map(lire).filter(Boolean); garder(); $('message').textContent = '';
+    pointages = l.map(lire).filter(Boolean); garder(); aJour = true; $('message').textContent = '';
   } catch (e) { $('message').textContent = e.message; }
   occupe = false; afficher();
 }
@@ -43,12 +44,14 @@ function compter() {   // grand compteur, à la seconde ; le reste de l'écran s
 
 function afficher() {
   const t = Date.now(), auj = jour(t), l = periodes(pointages, t), de = j => l.filter(p => p.jour === j), dernier = l.at(-1), actif = !!dernier?.encours;
-  const somme = x => total(l.filter(p => lundi(p.jour) === x));
+  const libres = repos(pointages), somme = x => total(l.filter(p => lundi(p.jour) === x));
   document.body.classList.toggle('actif', actif);
   compter();
   $('pointer').textContent = actif ? 'Partir' : 'Arriver';
   const etat = actif ? `Au travail depuis ${heure(dernier.a.t)}` : dernier?.d && jour(dernier.d.t) === auj ? `Parti à ${heure(dernier.d.t)}` : lisible(nom(auj, { weekday: 'long', day: 'numeric', month: 'long' }));
   $('sous').textContent = `${etat}\n${duree(somme(lundi(auj)))} cette semaine`;
+
+  demander();
 
   $('nommois').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('apres').disabled = mois >= auj.slice(0, 7);
   $('tmois').textContent = duree(total(l.filter(p => p.jour.startsWith(mois))));
@@ -56,7 +59,7 @@ function afficher() {
   for (let x = lundi(mois + '-01'); x.slice(0, 7) <= mois; x = plus(x, 7)) {
     for (let i = 0; i < 7; i++) {
       const j = plus(x, i), ps = de(j), d = total(ps), manque = ps.some(p => p.manque);
-      const b = el('button', { className: (d || manque || ps.length ? 'plein' : '') + (j.startsWith(mois) ? '' : ' autre'), disabled: j > auj, onclick: () => { choisi = j; afficher(); } }, el('b', { textContent: +j.slice(8) }), el('small', { className: manque ? 'manque' : '', textContent: manque ? 'oubli' : d ? duree(d).replace(' h ', ':') : '' }));
+      const b = el('button', { className: (d || manque || ps.length ? 'plein' : '') + (j.startsWith(mois) ? '' : ' autre'), disabled: j > auj, onclick: () => { choisi = j; afficher(); } }, el('b', { textContent: +j.slice(8) }), el('small', { className: manque ? 'manque' : '', textContent: manque ? 'oubli' : d ? duree(d).replace(' h ', ':') : !ps.length && libres.has(j) ? 'repos' : '' }));
       b.dataset.j = j; b.setAttribute('aria-pressed', j === choisi); b.setAttribute('aria-label', `${nom(j, { weekday: 'long', day: 'numeric', month: 'long' })}, ${duree(d)}${manque ? ', oubli' : ''}`); cases.push(b);
     }
     cases.push(el('span', { className: 'somme', textContent: somme(x) ? duree(somme(x)).replace(' h ', ':') : '' }));
@@ -64,7 +67,7 @@ function afficher() {
   const foyer = document.activeElement?.dataset?.j; $('grille').replaceChildren(...cases); if (foyer) $('grille').querySelector(`[data-j="${foyer}"]`)?.focus({ preventScroll: true });
 
   $('nomjour').textContent = lisible(nom(choisi, { weekday: 'long', day: 'numeric', month: 'long' })); $('tojour').textContent = de(choisi).length ? duree(total(de(choisi))) : '';
-  $('plages').replaceChildren(...(de(choisi).length ? de(choisi).map(p => el('p', { className: p.manque ? 'manque' : '' }, el('span', { textContent: p.encours ? `Depuis ${heure(p.a.t)}` : p.manque ? (p.a ? `Arrivé à ${heure(p.a.t)}, départ oublié` : `Parti à ${heure(p.d.t)}, arrivée oubliée`) : `${heure(p.a.t)} à ${heure(p.d.t)}` }), el('span', { textContent: p.manque ? '' : duree(p.duree) }))) : [el('p', { textContent: 'Aucune heure' })]));
+  $('plages').replaceChildren(...(de(choisi).length ? de(choisi).map(p => el('p', { className: p.manque ? 'manque' : '' }, el('span', { textContent: p.encours ? `Depuis ${heure(p.a.t)}` : p.manque ? (p.a ? `Arrivé à ${heure(p.a.t)}, départ oublié` : `Parti à ${heure(p.d.t)}, arrivée oubliée`) : `${heure(p.a.t)} à ${heure(p.d.t)}` }), el('span', { textContent: p.manque ? '' : duree(p.duree) }))) : [el('p', { textContent: libres.has(choisi) ? 'Repos' : 'Aucune heure' })]));
 }
 $('corriger').onclick = () => ouvrir(choisi);
 
@@ -75,10 +78,46 @@ Object.assign(mascotte.canvas, { width: 1280, height: 720 }); mascotte.ctx.scale
 Object.assign(mascotte.off, { width: 640, height: 360 }); mascotte.im = mascotte.g.createImageData(640, 360);
 mascotte.root.setAttribute('aria-label', 'Mascotte'); mascotte.play('loading'); mascotte.blend = 1;
 let retour, tour = 0;
-const repos = () => { const h = new Date().getHours(); return !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
-const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => mascotte.play(repos()), ms); };
+const calme = () => { const h = new Date().getHours(); return !document.body.classList.contains('actif') && (h >= 22 || h < 6) ? 'sleep' : 'idle'; };
+const reagir = (nom, ms = 3200) => { clearTimeout(retour); mascotte.play(nom, { autoReturn: false }); if (ms) retour = setTimeout(() => mascotte.play(calme()), ms); };
 mascotte.canvas.addEventListener('pointerup', () => { if (mascotte.animation === 'hello') reagir(REACTIONS[tour++ % REACTIONS.length]); else reagir('happy', 2600); });
 new IntersectionObserver(([e]) => e.isIntersecting ? mascotte.resume() : mascotte.pause()).observe($('mascotte'));
+
+// Elle demande ce qui manque, un jour à la fois
+let question = null;
+const jourLong = j => nom(j, { weekday: 'long', day: 'numeric', month: 'long' });
+function demander() {
+  const q = aJour && cle ? questions(pointages, Date.now()) : [], vides = q.filter(x => x.type === 'jour'), nouvelle = q[0]?.j !== question?.j;
+  question = q[0] ?? null; $('bulle').hidden = !question; if (!question) return;
+  const jour1 = question.type === 'jour';
+  $('demande').textContent = jour1 ? `Tu as travaillé ${jourLong(question.j)} ?` : `Tu es ${question.type === 'depart' ? 'parti' : 'arrivé'} à quelle heure ${jourLong(question.j)} ?`;
+  $('non').hidden = !jour1; $('oui').textContent = jour1 ? 'Oui' : 'Mettre l’heure';
+  $('aucun').hidden = !jour1 || vides.length < 2; $('aucun').textContent = `Non, aucun des ${vides.length} jours`;
+  if (nouvelle && !document.body.classList.contains('charge')) reagir('curious');
+}
+const reposer = async js => {
+  const b = [$('non'), $('oui'), $('aucun')]; b.forEach(x => x.disabled = true); $('message').textContent = '';
+  try { for (const j of js) noter(await creer('r', instant(j, '12:00'))); reagir('happy', 2600); } catch (x) { reagir('error'); $('message').textContent = x.message; }
+  b.forEach(x => x.disabled = false); afficher();
+};
+$('non').onclick = () => reposer([question.j]);
+$('aucun').onclick = () => reposer(questions(pointages, Date.now()).filter(x => x.type === 'jour').map(x => x.j));
+$('oui').onclick = () => ouvrir(question.j, true);
+
+// Rapport du mois affiché
+$('rapport').onclick = () => {
+  const l = periodes(pointages, Date.now()), q = questions(pointages, Date.now()).filter(x => x.j.startsWith(mois));
+  $('titrerap').textContent = lisible(nom(mois + '-01', { month: 'long', year: 'numeric' })); $('totalrap').textContent = duree(total(l.filter(p => p.jour.startsWith(mois))));
+  $('erap').textContent = q.length ? `À compléter : ${q.map(x => +x.j.slice(8)).reverse().join(', ')} ${nom(mois + '-01', { month: 'long' })}` : '';
+  $('personne').value = localStorage.getItem('heures-nom') ?? ''; $('drap').showModal();
+};
+$('frap').onsubmit = async e => {
+  e.preventDefault(); const n = $('personne').value.trim(); localStorage.setItem('heures-nom', n);
+  const f = new File([rapport(mois, n, periodes(pointages, Date.now()), repos(pointages))], `Heures ${mois}.pdf`, { type: 'application/pdf' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (x) { if (x.name !== 'AbortError') { $('erap').textContent = 'Partage impossible'; return; } } }
+  else { const u = URL.createObjectURL(f); el('a', { href: u, download: f.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
+  $('drap').close();
+};
 
 // Lieu de travail : gardé seulement sur ce téléphone. Le déclenchement écran éteint reste dans Raccourcis.
 const TUILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', CERCLE = { color: '#fff', weight: 2, fillColor: '#fff', fillOpacity: .14, interactive: false };
@@ -118,10 +157,13 @@ function ligne(p) {
   sup.setAttribute('aria-label', 'Supprimer'); sup.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
   r.p = p; r.append(champ('Arrivée', p?.a), champ('Départ', p?.d), sup); return r;
 }
-function ouvrir(j) {
-  edite = j; const l = periodes(pointages, Date.now()).filter(p => p.jour === j);
+function ouvrir(j, habitude) {
+  edite = j; const tous = periodes(pointages, Date.now()), l = tous.filter(p => p.jour === j);
   $('titrejour').textContent = lisible(nom(j, { weekday: 'long', day: 'numeric', month: 'long' })); $('tjour').textContent = duree(total(l)); $('ejour').textContent = '';
-  $('lignes').replaceChildren(...(l.length ? l : [null]).map(ligne)); $('djour').showModal();
+  $('lignes').replaceChildren(...(l.length ? l : [null]).map(ligne));
+  const modele = habitude && !l.length && tous.findLast(p => p.d && !p.manque && p.jour < j);   // jour oublié : on propose l'horaire du dernier jour travaillé
+  if (modele) $('lignes').replaceChildren(...tous.filter(p => p.jour === modele.jour && p.a && p.d).map(p => { const r = ligne(null), [a, d] = r.querySelectorAll('input'); a.value = heure(p.a.t); d.value = heure(p.d.t); return r; }));
+  $('tjour').hidden = !!modele; $('djour').showModal();
 }
 $('ajouter').onclick = () => $('lignes').append(ligne(null));
 $('fjour').onsubmit = async e => {
